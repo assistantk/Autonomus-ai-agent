@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { AgentTimeline } from "@/components/app/AgentTimeline";
 import { ResultsList } from "@/components/app/ResultsList";
 import { ScreenshotPanel } from "@/components/app/ScreenshotPanel";
+import { WorkflowPicker } from "@/components/app/WorkflowPicker";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,12 +18,11 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { suggestStartUrl } from "@/lib/agent-api";
-import { getAgentBaseUrl } from "@/lib/agent-config";
+import { fetchWorkflows } from "@/lib/agent-api";
 import { useAgentRun } from "@/hooks/useAgentRun";
-
-const DEFAULT_START_URL = "https://en.wikipedia.org/wiki/Python";
+import { FALLBACK_WORKFLOWS, type WorkflowTool } from "@/lib/workflows";
 
 function phaseVariant(phase: string): "default" | "secondary" | "destructive" | "outline" {
   if (phase === "running") {
@@ -38,197 +38,214 @@ function phaseVariant(phase: string): "default" | "secondary" | "destructive" | 
 }
 
 export function AgentDashboard() {
-  const [prompt, setPrompt] = useState(
-    "Open the Python programming language article and mark the task done when you are there.",
-  );
-  const [startUrl, setStartUrl] = useState(DEFAULT_START_URL);
-  const [maxSteps, setMaxSteps] = useState(8);
-  const [hint, setHint] = useState<string | null>(null);
-  const [suggestLoading, setSuggestLoading] = useState(false);
+  const [tools, setTools] = useState<WorkflowTool[]>(FALLBACK_WORKFLOWS);
+  const [workflowId, setWorkflowId] = useState<string | null>("knowledge");
+  const [prompt, setPrompt] = useState("");
+  const [maxSteps, setMaxSteps] = useState(10);
 
-  const { phase, taskId, timeline, screenshot, items, runError, result, startRun, reset, stopWatching } =
-    useAgentRun();
+  const {
+    phase,
+    taskId,
+    timeline,
+    screenshot,
+    items,
+    runError,
+    result,
+    runMeta,
+    startRun,
+    reset,
+    stopWatching,
+  } = useAgentRun();
+
+  const selectedTool = useMemo(
+    () => tools.find((t) => t.id === workflowId) ?? null,
+    [tools, workflowId],
+  );
+
+  useEffect(() => {
+    void fetchWorkflows()
+      .then((data) => {
+        if (data.tools.length > 0) {
+          setTools(data.tools);
+        }
+      })
+      .catch(() => {
+        /* keep FALLBACK_WORKFLOWS */
+      });
+  }, []);
+
+  useEffect(() => {
+    if (selectedTool && !prompt.trim()) {
+      setPrompt(selectedTool.example_prompt);
+    }
+  }, [selectedTool?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- seed example once per tool
 
   const isBusy = phase === "starting" || phase === "running";
 
-  const onSuggestUrl = useCallback(async () => {
-    if (!prompt.trim()) {
-      return;
-    }
-    setSuggestLoading(true);
-    setHint(null);
-    try {
-      const data = await suggestStartUrl(prompt.trim());
-      if (data.suggestion) {
-        setStartUrl(data.suggestion.start_url);
-        setHint(
-          `${data.suggestion.label} (keywords: ${data.suggestion.matched_keywords.join(", ")})`,
-        );
-      } else {
-        setHint("No keyword match — keep your current start URL or pick an allowlisted link.");
-      }
-    } catch {
-      setHint("Could not reach the agent API. Start uvicorn on port 8000 and check NEXT_PUBLIC_AGENT_URL.");
-    } finally {
-      setSuggestLoading(false);
-    }
-  }, [prompt]);
-
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!prompt.trim() || !startUrl.trim() || isBusy) {
+    if (!prompt.trim() || !workflowId || isBusy) {
       return;
     }
-    void startRun(prompt.trim(), startUrl.trim(), maxSteps);
+    void startRun(prompt.trim(), workflowId, maxSteps);
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <p className="text-sm font-medium text-muted-foreground">Workspace</p>
-          <h1 className="font-display text-3xl tracking-tight">Agent dashboard</h1>
-          <p className="text-sm text-muted-foreground">
-            API{" "}
-            <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs">
-              {getAgentBaseUrl()}
-            </code>
-            {taskId && (
-              <>
-                {" "}
-                · task{" "}
-                <code className="font-mono text-xs">{taskId.slice(0, 8)}…</code>
-              </>
-            )}
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 border-b pb-6 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="font-display text-3xl tracking-tight">Research workspace</h1>
+          <p className="mt-1 max-w-xl text-sm text-muted-foreground">
+            Pick what kind of task you are running, ask in plain language — the agent chooses
+            allowlisted sites for you.
           </p>
         </div>
-        <Badge variant={phaseVariant(phase)} className="w-fit uppercase tracking-wide">
-          {phase}
-        </Badge>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>New run</CardTitle>
-          <CardDescription>
-            Task configuration for the browser agent (not account login).
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form
-            onSubmit={onSubmit}
-            autoComplete="off"
-            className="space-y-5"
-            data-1p-ignore
-            data-lpignore="true"
-          >
-            <div className="space-y-2">
-              <Label htmlFor="agent-prompt">Agent prompt</Label>
-              <Textarea
-                id="agent-prompt"
-                name="agent-prompt"
-                rows={4}
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                autoComplete="off"
-                data-1p-ignore
-                placeholder="What should the agent research on allowlisted sites?"
-                className="min-h-[120px] resize-y"
-              />
-            </div>
-            <div className="grid gap-5 sm:grid-cols-[1fr_7rem]">
-              <div className="space-y-2">
-                <Label htmlFor="agent-start-url">Start URL (allowlisted)</Label>
-                <Input
-                  id="agent-start-url"
-                  name="agent-start-url"
-                  type="url"
-                  required
-                  value={startUrl}
-                  onChange={(e) => setStartUrl(e.target.value)}
-                  autoComplete="url"
-                  inputMode="url"
-                  className="font-mono text-sm"
-                />
-                {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="agent-max-steps">Max steps</Label>
-                <Input
-                  id="agent-max-steps"
-                  name="agent-max-steps"
-                  type="number"
-                  min={1}
-                  max={50}
-                  value={maxSteps}
-                  onChange={(e) => setMaxSteps(Number(e.target.value) || 8)}
-                  autoComplete="off"
-                />
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={isBusy}>
-                {isBusy ? "Running…" : "Run agent"}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => void onSuggestUrl()}
-                disabled={suggestLoading || isBusy}
-              >
-                {suggestLoading ? "Suggesting…" : "Suggest start URL"}
-              </Button>
-              {isBusy && (
-                <Button type="button" variant="ghost" onClick={stopWatching}>
-                  Stop stream
-                </Button>
-              )}
-              {(phase === "completed" || phase === "failed") && (
-                <Button type="button" variant="ghost" onClick={reset}>
-                  Clear
-                </Button>
-              )}
-            </div>
-          </form>
-          {runError && (
-            <Alert variant="destructive" className="mt-4">
-              <AlertTitle>Run failed</AlertTitle>
-              <AlertDescription>{runError}</AlertDescription>
-            </Alert>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={phaseVariant(phase)} className="uppercase tracking-wide">
+            {phase}
+          </Badge>
+          {taskId && (
+            <Badge variant="outline" className="font-mono text-xs">
+              {taskId.slice(0, 8)}
+            </Badge>
           )}
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="flex flex-col">
-          <CardHeader>
-            <CardTitle className="text-lg">Live timeline</CardTitle>
-            <CardDescription>SSE events: status, thought, action, error</CardDescription>
-          </CardHeader>
-          <CardContent className="flex-1">
-            <AgentTimeline entries={timeline} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Browser view</CardTitle>
-            <CardDescription>Latest screenshot from the agent run</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ScreenshotPanel frame={screenshot} />
-          </CardContent>
-        </Card>
+        </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Recommendations</CardTitle>
-          <CardDescription>Outbound links open in a new tab</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ResultsList items={items} result={result} />
-        </CardContent>
-      </Card>
+      <div className="grid gap-6 xl:grid-cols-12">
+        <div className="space-y-6 xl:col-span-5">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">1 · Choose a tool</CardTitle>
+              <CardDescription>
+                Each tool maps to curated sources (PRD allowlist). No URL typing required.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <WorkflowPicker
+                tools={tools}
+                value={workflowId}
+                onChange={setWorkflowId}
+                disabled={isBusy}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">2 · Ask your question</CardTitle>
+              <CardDescription>
+                {selectedTool
+                  ? `We start on ${selectedTool.sources[0]} and may use ${selectedTool.sources.slice(1).join(" or ") || "related sites"}.`
+                  : "Select a tool first."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form
+                onSubmit={onSubmit}
+                autoComplete="off"
+                className="space-y-4"
+                data-1p-ignore
+                data-lpignore="true"
+              >
+                <div className="space-y-2">
+                  <Label htmlFor="agent-prompt">Your question</Label>
+                  <Textarea
+                    id="agent-prompt"
+                    name="agent-question"
+                    rows={5}
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    autoComplete="off"
+                    data-1p-ignore
+                    placeholder="Describe what you want to find…"
+                    className="min-h-[140px] resize-y text-base"
+                    disabled={!workflowId || isBusy}
+                  />
+                </div>
+                <div className="flex flex-wrap items-end gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="agent-max-steps">Max steps</Label>
+                    <Input
+                      id="agent-max-steps"
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={maxSteps}
+                      onChange={(e) => setMaxSteps(Number(e.target.value) || 10)}
+                      className="w-24"
+                      disabled={isBusy}
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-wrap gap-2">
+                    <Button type="submit" disabled={!workflowId || isBusy || !prompt.trim()} size="lg">
+                      {isBusy ? "Running…" : "Run research"}
+                    </Button>
+                    {isBusy && (
+                      <Button type="button" variant="outline" onClick={stopWatching}>
+                        Stop stream
+                      </Button>
+                    )}
+                    {(phase === "completed" || phase === "failed") && (
+                      <Button type="button" variant="ghost" onClick={reset}>
+                        New run
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </form>
+              {runError && (
+                <Alert variant="destructive" className="mt-4">
+                  <AlertTitle>Run failed</AlertTitle>
+                  <AlertDescription className="break-words">{runError}</AlertDescription>
+                </Alert>
+              )}
+              {runMeta?.startUrl && (
+                <p className="mt-4 font-mono text-[11px] text-muted-foreground">
+                  Start: {runMeta.startUrl}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-6 xl:col-span-7">
+          <Card className="overflow-hidden">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Live browser</CardTitle>
+              <CardDescription>Updates as the agent navigates</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ScreenshotPanel frame={screenshot} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Agent trace</CardTitle>
+              <CardDescription>Thoughts, actions, and status</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AgentTimeline entries={timeline} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Links for you</CardTitle>
+              <CardDescription>Open in your browser — we never checkout</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ResultsList items={items} result={result} />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <Separator />
+      <p className="text-center text-xs text-muted-foreground">
+        Recommendations + outbound links only · Allowlisted hosts · Human-in-the-loop for CAPTCHA
+      </p>
     </div>
   );
 }

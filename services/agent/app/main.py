@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import debug, tasks
+from app.api.routes import debug, tasks, workflows
 from app.browser.manager import BrowserManager
 from app.config import settings
 from app.observability.langsmith import tracing_status
@@ -35,6 +35,7 @@ app.add_middleware(
 )
 
 app.include_router(debug.router)
+app.include_router(workflows.router)
 app.include_router(tasks.router)
 
 

@@ -1,16 +1,26 @@
 import { getAgentBaseUrl } from "@/lib/agent-config";
-import type { SuggestStartUrlResponse } from "@/lib/agent-types";
+import type { WorkflowListResponse } from "@/lib/workflows";
 
 export type CreateTaskPayload = {
   prompt: string;
-  start_url: string;
+  workflow: string;
   max_steps?: number;
 };
 
 export type CreateTaskResponse = {
   task_id: string;
   status: string;
+  workflow?: string | null;
+  start_url?: string | null;
 };
+
+export async function fetchWorkflows(): Promise<WorkflowListResponse> {
+  const res = await fetch(`${getAgentBaseUrl()}/workflows`, { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error(`Failed to load workflows (${res.status})`);
+  }
+  return res.json() as Promise<WorkflowListResponse>;
+}
 
 export async function createTask(payload: CreateTaskPayload): Promise<CreateTaskResponse> {
   const res = await fetch(`${getAgentBaseUrl()}/tasks`, {
@@ -23,15 +33,6 @@ export async function createTask(payload: CreateTaskPayload): Promise<CreateTask
     throw new Error(text || `Failed to create task (${res.status})`);
   }
   return res.json() as Promise<CreateTaskResponse>;
-}
-
-export async function suggestStartUrl(prompt: string): Promise<SuggestStartUrlResponse> {
-  const params = new URLSearchParams({ prompt });
-  const res = await fetch(`${getAgentBaseUrl()}/debug/suggest-start-url?${params}`);
-  if (!res.ok) {
-    throw new Error(`Suggest URL failed (${res.status})`);
-  }
-  return res.json() as Promise<SuggestStartUrlResponse>;
 }
 
 export function taskStreamUrl(taskId: string): string {

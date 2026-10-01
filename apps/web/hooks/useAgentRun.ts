@@ -27,6 +27,7 @@ export function useAgentRun() {
   const [items, setItems] = useState<RecommendationItem[]>([]);
   const [runError, setRunError] = useState<string | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
+  const [runMeta, setRunMeta] = useState<{ workflow?: string; startUrl?: string } | null>(null);
   const eventSourceRef = useRef<EventSource | null>(null);
 
   const closeStream = useCallback(() => {
@@ -43,6 +44,7 @@ export function useAgentRun() {
     setItems([]);
     setRunError(null);
     setResult(null);
+    setRunMeta(null);
   }, [closeStream]);
 
   const appendTimeline = useCallback((entry: TimelineEntry) => {
@@ -145,7 +147,7 @@ export function useAgentRun() {
   );
 
   const startRun = useCallback(
-    async (prompt: string, startUrl: string, maxSteps?: number) => {
+    async (prompt: string, workflow: string, maxSteps?: number) => {
       reset();
       setPhase("starting");
       setRunError(null);
@@ -153,10 +155,14 @@ export function useAgentRun() {
       try {
         const created = await createTask({
           prompt,
-          start_url: startUrl,
+          workflow,
           max_steps: maxSteps,
         });
         setTaskId(created.task_id);
+        setRunMeta({
+          workflow: created.workflow ?? workflow,
+          startUrl: created.start_url ?? undefined,
+        });
         connectStream(created.task_id);
         setPhase("running");
       } catch (err) {
@@ -183,6 +189,7 @@ export function useAgentRun() {
     items,
     runError,
     result,
+    runMeta,
     startRun,
     reset,
     stopWatching,

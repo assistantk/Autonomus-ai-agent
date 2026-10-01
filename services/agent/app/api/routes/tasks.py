@@ -3,6 +3,7 @@ from fastapi.responses import StreamingResponse
 
 from app.config import settings
 from app.runner.langgraph_runner import run_langgraph_task
+from app.workflows.registry import resolve_workflow_run
 from app.runner.simple_loop import run_simple_loop
 from app.schemas.async_task import CreateTaskRequest, CreateTaskResponse, TaskStatusResponse
 from app.schemas.tasks import RunSyncRequest, RunSyncResponse
@@ -22,7 +23,16 @@ async def create_task(
     """
     Queue LangGraph agent run (Chapter 6). Poll GET /tasks/{task_id} for result.
     """
-    start_url = str(body.start_url)
+    workflow_id = body.workflow
+    if workflow_id:
+        try:
+            start_url, agent_prompt = resolve_workflow_run(workflow_id, body.prompt)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    else:
+        start_url = str(body.start_url)
+        agent_prompt = body.prompt
+
     assert_url_allowed(start_url, settings.allowlist_path)
     entry = task_store.create()
     bus = task_store.event_bus(entry.task_id)
@@ -37,7 +47,7 @@ async def create_task(
         try:
             result = await run_langgraph_task(
                 manager,
-                body.prompt,
+                agent_prompt,
                 start_url,
                 max_steps=body.max_steps,
                 task_id=entry.task_id,
@@ -63,7 +73,11 @@ async def create_task(
         await task_store.run_locked(_work)
 
     background_tasks.add_task(_locked_work)
-    return CreateTaskResponse(task_id=entry.task_id)
+    return CreateTaskResponse(
+        task_id=entry.task_id,
+        workflow=workflow_id,
+        start_url=start_url,
+    )
 
 
 @router.get("/{task_id}/stream")
