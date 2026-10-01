@@ -176,10 +176,14 @@ Shared repo files: root **README**, **`.env.example`**, **`.gitignore`**, and **
 1. Terminal A — agent:
    ```bash
    cd services/agent
+   conda deactivate   # if you use Conda — until (base) is gone
    python3 -m venv .venv && source .venv/bin/activate
+   which pip          # must show .../services/agent/.venv/bin/pip
    pip install -e .
+   playwright install chromium
    uvicorn app.main:app --reload --port 8000
    ```
+   **On camera:** Mention macOS/Homebrew Python blocks global `pip` (PEP 668); the project always uses `.venv`.
 2. Terminal B — web:
    ```bash
    cd apps/web

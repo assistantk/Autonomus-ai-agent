@@ -41,7 +41,8 @@ This repository is built **one YouTube chapter at a time**. Each chapter has its
 | 2 | `chapter/02-fastapi-playwright-smoke` | `docs/chapters/chapter-02-fastapi-playwright-smoke.md` |
 | 3 | `chapter/03-page-observation` | `docs/chapters/chapter-03-page-observation.md` |
 | 4 | `chapter/04-action-schema-and-llm` | `docs/chapters/chapter-04-action-schema-and-llm.md` |
-| 5 | `chapter/05-simple-loop` | `docs/chapters/chapter-05-simple-loop.md` (when started) |
-| 6+ | TBD | Created when each chapter starts |
+| 5 | `chapter/05-simple-loop` | `docs/chapters/chapter-05-simple-loop.md` |
+| 6 | `chapter/06-langgraph` | `docs/chapters/chapter-06-langgraph.md` (when started) |
+| 7+ | TBD | Created when each chapter starts |
 
 See `youtube_implementation_chapters.md` for the full list (Chapters 0–18).

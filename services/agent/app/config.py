@@ -1,12 +1,21 @@
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.paths import DEFAULT_ALLOWLIST_PATH
+from app.paths import DEFAULT_ALLOWLIST_PATH, REPO_ROOT
 
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=(
+            str(REPO_ROOT / ".env"),
+            str(Path(".env")),
+        ),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
     app_name: str = "Autonomous Web Agent API"
     debug: bool = False
@@ -20,7 +29,8 @@ class Settings(BaseSettings):
     snapshot_output_dir: str = "data/snapshots"
 
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-20b"
+    agent_max_steps: int = 25
 
 
 settings = Settings()
