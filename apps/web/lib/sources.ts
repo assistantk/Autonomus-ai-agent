@@ -6,6 +6,10 @@ export type SourceDomain = {
   description: string;
   primary: string;
   secondary: string;
+  /** Tailwind text color for accents on landing cards */
+  accent: string;
+  /** Tailwind bg with opacity for card glow */
+  glow: string;
 };
 
 export const CORE_SOURCE_DOMAINS: SourceDomain[] = [
@@ -15,6 +19,8 @@ export const CORE_SOURCE_DOMAINS: SourceDomain[] = [
     description: "Compare options and open product links",
     primary: "Amazon",
     secondary: "eBay",
+    accent: "text-amber-400",
+    glow: "bg-amber-500/10",
   },
   {
     id: "electronics",
@@ -22,6 +28,8 @@ export const CORE_SOURCE_DOMAINS: SourceDomain[] = [
     description: "Laptops, phones, components",
     primary: "Best Buy",
     secondary: "Newegg",
+    accent: "text-sky-400",
+    glow: "bg-sky-500/10",
   },
   {
     id: "fashion",
@@ -29,6 +37,8 @@ export const CORE_SOURCE_DOMAINS: SourceDomain[] = [
     description: "Apparel and style search",
     primary: "Nike",
     secondary: "ASOS",
+    accent: "text-rose-400",
+    glow: "bg-rose-500/10",
   },
   {
     id: "news",
@@ -36,6 +46,8 @@ export const CORE_SOURCE_DOMAINS: SourceDomain[] = [
     description: "Headlines and article links",
     primary: "BBC News",
     secondary: "Reuters",
+    accent: "text-orange-400",
+    glow: "bg-orange-500/10",
   },
   {
     id: "knowledge",
@@ -43,6 +55,8 @@ export const CORE_SOURCE_DOMAINS: SourceDomain[] = [
     description: "Reference summaries and links",
     primary: "Wikipedia",
     secondary: "Britannica",
+    accent: "text-violet-400",
+    glow: "bg-violet-500/10",
   },
 ];
 

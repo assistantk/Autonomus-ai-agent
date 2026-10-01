@@ -1,0 +1,191 @@
+"use client";
+
+import { useCallback, useRef, useState } from "react";
+
+import { createTask, taskStreamUrl } from "@/lib/agent-api";
+import type {
+  AgentAction,
+  RecommendationItem,
+  RunPhase,
+  RunResult,
+  ScreenshotFrame,
+  TimelineEntry,
+} from "@/lib/agent-types";
+import { SSE_EVENT_TYPES } from "@/lib/agent-types";
+
+let entryCounter = 0;
+function nextId(): string {
+  entryCounter += 1;
+  return `e-${entryCounter}-${Date.now()}`;
+}
+
+export function useAgentRun() {
+  const [phase, setPhase] = useState<RunPhase>("idle");
+  const [taskId, setTaskId] = useState<string | null>(null);
+  const [timeline, setTimeline] = useState<TimelineEntry[]>([]);
+  const [screenshot, setScreenshot] = useState<ScreenshotFrame | null>(null);
+  const [items, setItems] = useState<RecommendationItem[]>([]);
+  const [runError, setRunError] = useState<string | null>(null);
+  const [result, setResult] = useState<RunResult | null>(null);
+  const eventSourceRef = useRef<EventSource | null>(null);
+
+  const closeStream = useCallback(() => {
+    eventSourceRef.current?.close();
+    eventSourceRef.current = null;
+  }, []);
+
+  const reset = useCallback(() => {
+    closeStream();
+    setPhase("idle");
+    setTaskId(null);
+    setTimeline([]);
+    setScreenshot(null);
+    setItems([]);
+    setRunError(null);
+    setResult(null);
+  }, [closeStream]);
+
+  const appendTimeline = useCallback((entry: TimelineEntry) => {
+    setTimeline((prev) => [...prev, entry]);
+  }, []);
+
+  const connectStream = useCallback(
+    (id: string) => {
+      closeStream();
+      const url = taskStreamUrl(id);
+      const es = new EventSource(url);
+      eventSourceRef.current = es;
+
+      const onStatus = (event: MessageEvent) => {
+        const data = JSON.parse(event.data) as { status?: string };
+        const status = data.status ?? "unknown";
+        appendTimeline({ id: nextId(), kind: "status", status, at: Date.now() });
+        if (status === "running") {
+          setPhase("running");
+        }
+        if (status === "completed") {
+          setPhase("completed");
+          closeStream();
+        }
+        if (status === "failed") {
+          setPhase("failed");
+          closeStream();
+        }
+      };
+
+      const onThought = (event: MessageEvent) => {
+        const data = JSON.parse(event.data) as { text?: string };
+        appendTimeline({
+          id: nextId(),
+          kind: "thought",
+          text: data.text ?? "",
+          at: Date.now(),
+        });
+      };
+
+      const onAction = (event: MessageEvent) => {
+        const data = JSON.parse(event.data) as { action?: AgentAction };
+        if (data.action) {
+          appendTimeline({
+            id: nextId(),
+            kind: "action",
+            action: data.action,
+            at: Date.now(),
+          });
+        }
+      };
+
+      const onScreenshot = (event: MessageEvent) => {
+        const data = JSON.parse(event.data) as {
+          mime?: string;
+          base64?: string;
+          url?: string;
+          title?: string;
+        };
+        if (data.base64) {
+          setScreenshot({
+            mime: data.mime ?? "image/png",
+            base64: data.base64,
+            url: data.url ?? "",
+            title: data.title ?? "",
+            at: Date.now(),
+          });
+        }
+      };
+
+      const onResult = (event: MessageEvent) => {
+        const data = JSON.parse(event.data) as { result?: RunResult };
+        if (data.result) {
+          setResult(data.result);
+          setItems(data.result.items ?? []);
+        }
+      };
+
+      const onError = (event: MessageEvent) => {
+        const data = JSON.parse(event.data) as { message?: string };
+        const message = data.message ?? "Unknown error";
+        setRunError(message);
+        appendTimeline({ id: nextId(), kind: "error", message, at: Date.now() });
+      };
+
+      es.addEventListener("status", onStatus);
+      es.addEventListener("thought", onThought);
+      es.addEventListener("action", onAction);
+      es.addEventListener("screenshot", onScreenshot);
+      es.addEventListener("result", onResult);
+      es.addEventListener("error", onError);
+
+      es.onerror = () => {
+        if (es.readyState === EventSource.CLOSED) {
+          return;
+        }
+      };
+    },
+    [appendTimeline, closeStream],
+  );
+
+  const startRun = useCallback(
+    async (prompt: string, startUrl: string, maxSteps?: number) => {
+      reset();
+      setPhase("starting");
+      setRunError(null);
+
+      try {
+        const created = await createTask({
+          prompt,
+          start_url: startUrl,
+          max_steps: maxSteps,
+        });
+        setTaskId(created.task_id);
+        connectStream(created.task_id);
+        setPhase("running");
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        setRunError(message);
+        setPhase("failed");
+      }
+    },
+    [connectStream, reset],
+  );
+
+  const stopWatching = useCallback(() => {
+    closeStream();
+    if (phase === "running" || phase === "starting") {
+      setPhase("idle");
+    }
+  }, [closeStream, phase]);
+
+  return {
+    phase,
+    taskId,
+    timeline,
+    screenshot,
+    items,
+    runError,
+    result,
+    startRun,
+    reset,
+    stopWatching,
+    sseEventTypes: SSE_EVENT_TYPES,
+  };
+}

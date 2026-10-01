@@ -48,7 +48,8 @@ This repository is built **one YouTube chapter at a time**. Each chapter has its
 | 9 | `chapter/09-langsmith-monitoring` | `docs/chapters/chapter-09-langsmith-monitoring.md` |
 | 10 | `chapter/10-sse-stream` | `docs/chapters/chapter-10-sse-stream.md` |
 | 11 | `chapter/11-marketing-landing` | `docs/chapters/chapter-11-marketing-landing.md` |
-| 12 | `chapter/12-agent-dashboard` | `docs/chapters/chapter-12-agent-dashboard.md` (when started) |
-| 13+ | TBD | Created when each chapter starts |
+| 12 | `chapter/12-agent-dashboard` | `docs/chapters/chapter-12-agent-dashboard.md` |
+| 13 | `chapter/13-history-sqlite` | `docs/chapters/chapter-13-history-sqlite.md` (when started) |
+| 14+ | TBD | Created when each chapter starts |
 
 See `youtube_implementation_chapters.md` for the full list (Chapters 0–18).
