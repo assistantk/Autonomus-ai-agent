@@ -7,7 +7,8 @@ from app.observe.page_snapshot import build_page_snapshot
 from app.schemas.debug import NavigateRequest, NavigateResponse
 from app.schemas.one_step import OneStepRequest, OneStepResponse
 from app.schemas.snapshot import PageSnapshotResponse
-from app.security.allowlist import assert_url_allowed
+from app.security.allowlist import assert_url_allowed, load_allowed_hosts
+from app.security.domain_router import suggest_start_url
 
 router = APIRouter(prefix="/debug", tags=["debug"])
 
@@ -89,3 +90,35 @@ async def debug_one_step(body: OneStepRequest, request: Request) -> OneStepRespo
         raise
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@router.get("/check-url")
+async def debug_check_url(
+    url: str = Query(..., description="URL to validate against allowlist"),
+) -> dict:
+    """Chapter 7: returns 403 via HTTPException if host is not allowlisted."""
+    assert_url_allowed(url, settings.allowlist_path)
+    return {"allowed": True, "url": url}
+
+
+@router.get("/allowlist")
+async def debug_allowlist() -> dict:
+    """List loaded allowlist host entries (for UI/docs)."""
+    hosts = sorted(load_allowed_hosts(settings.allowlist_path))
+    return {"count": len(hosts), "hosts": hosts}
+
+
+@router.get("/suggest-start-url")
+async def debug_suggest_start_url(
+    prompt: str = Query(..., min_length=1),
+) -> dict:
+    """Chapter 7: keyword-based start URL hint (all suggestions are allowlisted)."""
+    hint = suggest_start_url(prompt)
+    if hint is None:
+        return {"suggestion": None}
+    assert_url_allowed(hint.start_url, settings.allowlist_path)
+    return {
+        "label": hint.label,
+        "start_url": hint.start_url,
+        "matched_keywords": list(hint.keywords),
+    }
