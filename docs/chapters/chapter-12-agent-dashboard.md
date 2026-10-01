@@ -17,6 +17,8 @@ Chapter 12 is the **product UI**:
 
 State: React hook `useAgentRun` (no extra store dependency).
 
+UI: **shadcn/ui** (`Button`, `Card`, `Input`, `Textarea`, `Label`, `Badge`, `Alert`, `ScrollArea`).
+
 ## File build order
 
 | # | Path | Action |

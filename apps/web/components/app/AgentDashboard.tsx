@@ -5,11 +5,37 @@ import { useCallback, useState } from "react";
 import { AgentTimeline } from "@/components/app/AgentTimeline";
 import { ResultsList } from "@/components/app/ResultsList";
 import { ScreenshotPanel } from "@/components/app/ScreenshotPanel";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { suggestStartUrl } from "@/lib/agent-api";
 import { getAgentBaseUrl } from "@/lib/agent-config";
 import { useAgentRun } from "@/hooks/useAgentRun";
 
 const DEFAULT_START_URL = "https://en.wikipedia.org/wiki/Python";
+
+function phaseVariant(phase: string): "default" | "secondary" | "destructive" | "outline" {
+  if (phase === "running") {
+    return "default";
+  }
+  if (phase === "completed") {
+    return "secondary";
+  }
+  if (phase === "failed") {
+    return "destructive";
+  }
+  return "outline";
+}
 
 export function AgentDashboard() {
   const [prompt, setPrompt] = useState(
@@ -42,7 +68,7 @@ export function AgentDashboard() {
         setHint("No keyword match — keep your current start URL or pick an allowlisted link.");
       }
     } catch {
-      setHint("Could not reach suggest API. Is the agent running on port 8000?");
+      setHint("Could not reach the agent API. Start uvicorn on port 8000 and check NEXT_PUBLIC_AGENT_URL.");
     } finally {
       setSuggestLoading(false);
     }
@@ -58,142 +84,151 @@ export function AgentDashboard() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-medium uppercase tracking-wide text-zinc-500">Workspace</p>
-          <h1 className="font-display text-3xl tracking-tight text-zinc-900">Agent dashboard</h1>
-          <p className="mt-1 text-sm text-zinc-600">
-            API: <span className="font-mono text-xs">{getAgentBaseUrl()}</span>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-muted-foreground">Workspace</p>
+          <h1 className="font-display text-3xl tracking-tight">Agent dashboard</h1>
+          <p className="text-sm text-muted-foreground">
+            API{" "}
+            <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs">
+              {getAgentBaseUrl()}
+            </code>
             {taskId && (
               <>
                 {" "}
-                · task <span className="font-mono text-xs">{taskId.slice(0, 8)}…</span>
+                · task{" "}
+                <code className="font-mono text-xs">{taskId.slice(0, 8)}…</code>
               </>
             )}
           </p>
         </div>
-        <span
-          className={`inline-flex w-fit rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide ${
-            phase === "running"
-              ? "bg-cyan-100 text-cyan-800"
-              : phase === "completed"
-                ? "bg-emerald-100 text-emerald-800"
-                : phase === "failed"
-                  ? "bg-red-100 text-red-800"
-                  : "bg-zinc-200 text-zinc-700"
-          }`}
-        >
+        <Badge variant={phaseVariant(phase)} className="w-fit uppercase tracking-wide">
           {phase}
-        </span>
+        </Badge>
       </div>
 
-      <form
-        onSubmit={onSubmit}
-        className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6"
-      >
-        <div>
-          <label htmlFor="prompt" className="text-sm font-medium text-zinc-800">
-            Prompt
-          </label>
-          <textarea
-            id="prompt"
-            rows={4}
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            className="mt-1.5 w-full resize-y rounded-xl border border-zinc-300 px-3 py-2.5 text-sm leading-relaxed outline-none ring-violet-500/0 focus:border-violet-400 focus:ring-2 focus:ring-violet-500/20"
-            placeholder="What should the agent research on allowlisted sites?"
-          />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
-          <div>
-            <label htmlFor="start_url" className="text-sm font-medium text-zinc-800">
-              Start URL (allowlisted)
-            </label>
-            <input
-              id="start_url"
-              type="url"
-              required
-              value={startUrl}
-              onChange={(e) => setStartUrl(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-zinc-300 px-3 py-2.5 font-mono text-sm outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/20"
-            />
-            {hint && <p className="mt-2 text-xs text-violet-700">{hint}</p>}
-          </div>
-          <div className="flex flex-col justify-end gap-2 sm:w-36">
-            <label htmlFor="max_steps" className="text-sm font-medium text-zinc-800">
-              Max steps
-            </label>
-            <input
-              id="max_steps"
-              type="number"
-              min={1}
-              max={50}
-              value={maxSteps}
-              onChange={(e) => setMaxSteps(Number(e.target.value) || 8)}
-              className="rounded-xl border border-zinc-300 px-3 py-2.5 text-sm outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/20"
-            />
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="submit"
-            disabled={isBusy}
-            className="rounded-full bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+      <Card>
+        <CardHeader>
+          <CardTitle>New run</CardTitle>
+          <CardDescription>
+            Task configuration for the browser agent (not account login).
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form
+            onSubmit={onSubmit}
+            autoComplete="off"
+            className="space-y-5"
+            data-1p-ignore
+            data-lpignore="true"
           >
-            {isBusy ? "Running…" : "Run agent"}
-          </button>
-          <button
-            type="button"
-            onClick={() => void onSuggestUrl()}
-            disabled={suggestLoading || isBusy}
-            className="rounded-full border border-zinc-300 bg-white px-5 py-2.5 text-sm font-semibold text-zinc-800 hover:bg-zinc-50 disabled:opacity-50"
-          >
-            {suggestLoading ? "Suggesting…" : "Suggest start URL"}
-          </button>
-          {isBusy && (
-            <button
-              type="button"
-              onClick={stopWatching}
-              className="rounded-full border border-zinc-300 px-5 py-2.5 text-sm font-medium text-zinc-600 hover:bg-zinc-50"
-            >
-              Stop stream
-            </button>
+            <div className="space-y-2">
+              <Label htmlFor="agent-prompt">Agent prompt</Label>
+              <Textarea
+                id="agent-prompt"
+                name="agent-prompt"
+                rows={4}
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                autoComplete="off"
+                data-1p-ignore
+                placeholder="What should the agent research on allowlisted sites?"
+                className="min-h-[120px] resize-y"
+              />
+            </div>
+            <div className="grid gap-5 sm:grid-cols-[1fr_7rem]">
+              <div className="space-y-2">
+                <Label htmlFor="agent-start-url">Start URL (allowlisted)</Label>
+                <Input
+                  id="agent-start-url"
+                  name="agent-start-url"
+                  type="url"
+                  required
+                  value={startUrl}
+                  onChange={(e) => setStartUrl(e.target.value)}
+                  autoComplete="url"
+                  inputMode="url"
+                  className="font-mono text-sm"
+                />
+                {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="agent-max-steps">Max steps</Label>
+                <Input
+                  id="agent-max-steps"
+                  name="agent-max-steps"
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={maxSteps}
+                  onChange={(e) => setMaxSteps(Number(e.target.value) || 8)}
+                  autoComplete="off"
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" disabled={isBusy}>
+                {isBusy ? "Running…" : "Run agent"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void onSuggestUrl()}
+                disabled={suggestLoading || isBusy}
+              >
+                {suggestLoading ? "Suggesting…" : "Suggest start URL"}
+              </Button>
+              {isBusy && (
+                <Button type="button" variant="ghost" onClick={stopWatching}>
+                  Stop stream
+                </Button>
+              )}
+              {(phase === "completed" || phase === "failed") && (
+                <Button type="button" variant="ghost" onClick={reset}>
+                  Clear
+                </Button>
+              )}
+            </div>
+          </form>
+          {runError && (
+            <Alert variant="destructive" className="mt-4">
+              <AlertTitle>Run failed</AlertTitle>
+              <AlertDescription>{runError}</AlertDescription>
+            </Alert>
           )}
-          {(phase === "completed" || phase === "failed") && (
-            <button
-              type="button"
-              onClick={reset}
-              className="rounded-full border border-zinc-300 px-5 py-2.5 text-sm font-medium text-zinc-600 hover:bg-zinc-50"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-        {runError && (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-            {runError}
-          </p>
-        )}
-      </form>
+        </CardContent>
+      </Card>
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        <section>
-          <h2 className="text-lg font-semibold text-zinc-900">Live timeline</h2>
-          <p className="mb-3 text-sm text-zinc-500">SSE: status, thought, action, error</p>
-          <AgentTimeline entries={timeline} />
-        </section>
-        <section>
-          <h2 className="text-lg font-semibold text-zinc-900">Browser view</h2>
-          <p className="mb-3 text-sm text-zinc-500">Updates after each observe / execute step</p>
-          <ScreenshotPanel frame={screenshot} />
-        </section>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="flex flex-col">
+          <CardHeader>
+            <CardTitle className="text-lg">Live timeline</CardTitle>
+            <CardDescription>SSE events: status, thought, action, error</CardDescription>
+          </CardHeader>
+          <CardContent className="flex-1">
+            <AgentTimeline entries={timeline} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Browser view</CardTitle>
+            <CardDescription>Latest screenshot from the agent run</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ScreenshotPanel frame={screenshot} />
+          </CardContent>
+        </Card>
       </div>
 
-      <section>
-        <h2 className="text-lg font-semibold text-zinc-900">Recommendations</h2>
-        <p className="mb-3 text-sm text-zinc-500">Outbound links only — open in a new tab</p>
-        <ResultsList items={items} result={result} />
-      </section>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Recommendations</CardTitle>
+          <CardDescription>Outbound links open in a new tab</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ResultsList items={items} result={result} />
+        </CardContent>
+      </Card>
     </div>
   );
 }
