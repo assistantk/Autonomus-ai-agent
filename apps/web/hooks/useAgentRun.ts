@@ -128,11 +128,12 @@ export function useAgentRun() {
               setPhase("completed");
               setRunError(
                 data.result.message ??
-                  "Step limit reached — showing partial links from the last page.",
+                  "We saved partial links from the last page before stopping.",
               );
             } else {
               setRunError(
-                data.result.message ?? "Agent stopped at the step limit without useful links.",
+                data.result.message ??
+                  "The run stopped before finding useful links. Try a shorter or more specific question.",
               );
               setPhase("failed");
             }

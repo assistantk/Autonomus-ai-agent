@@ -47,6 +47,11 @@ def _message_text(content: object) -> str:
     return str(content)
 
 
+def _is_groq_tool_spurious(exc: Exception) -> bool:
+    text = str(exc).lower()
+    return "tool_use_failed" in text or "tool choice is none" in text
+
+
 def _schema_hint(model_cls: type[BaseModel]) -> str:
     schema = model_cls.model_json_schema()
     props = schema.get("properties") or {}
@@ -89,6 +94,8 @@ async def invoke_structured(
             return model_cls.model_validate(_parse_json_object(text))
         except Exception as exc:  # noqa: BLE001
             last_error = exc
+            if _is_groq_tool_spurious(exc) and attempt + 1 < retries:
+                continue
 
     msg = f"LLM structured output failed: {last_error}"
     raise RuntimeError(msg) from last_error

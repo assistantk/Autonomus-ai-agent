@@ -27,8 +27,12 @@ export function ResultsList({ items, result }: ResultsListProps) {
     <div className="space-y-4">
       {result && (
         <p className="text-sm text-muted-foreground">
-          Run status: <span className="font-semibold text-foreground">{result.status}</span>
-          {result.message ? ` — ${result.message}` : null}
+          {result.message ??
+            (result.status === "done"
+              ? "Run finished successfully."
+              : result.status === "need_human"
+                ? "This step needs your help in the browser (e.g. sign-in or CAPTCHA)."
+                : null)}
         </p>
       )}
       <ul className="grid gap-3 sm:grid-cols-2">

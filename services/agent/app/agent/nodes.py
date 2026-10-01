@@ -23,15 +23,21 @@ def _page_from_config(config: RunnableConfig) -> Page:
 async def plan_node(state: AgentState) -> dict:
     """Break the user goal into a short text plan."""
     llm = _chat_model()
-    response = await llm.ainvoke(
-        [
-            SystemMessage(
-                content="Write a 2-4 bullet plan to accomplish the web task. Plain text only, no tools.",
-            ),
-            HumanMessage(content=f"Goal:\n{state['prompt']}\nStart URL: {state['start_url']}"),
-        ],
-    )
-    content = response.content if isinstance(response.content, str) else str(response.content)
+    plan_messages = [
+        SystemMessage(
+            content="Write a 2-4 bullet plan to accomplish the web task. Plain text only, no tools.",
+        ),
+        HumanMessage(content=f"Goal:\n{state['prompt']}\nStart URL: {state['start_url']}"),
+    ]
+    try:
+        response = await llm.ainvoke(plan_messages)
+        content = response.content if isinstance(response.content, str) else str(response.content)
+    except Exception:  # noqa: BLE001 — Groq may reject spurious tool calls on some models
+        content = (
+            f"- Open the start page and read the main content.\n"
+            f"- Follow links that match the goal: {state['prompt'][:200]}.\n"
+            f"- Extract recommendation links when the goal is satisfied."
+        )
     return {
         "plan": content,
         "step_count": 0,

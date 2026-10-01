@@ -49,7 +49,6 @@ async def create_task(
                 manager,
                 agent_prompt,
                 start_url,
-                max_steps=body.max_steps,
                 task_id=entry.task_id,
                 event_bus=bus,
             )

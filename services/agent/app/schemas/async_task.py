@@ -13,7 +13,6 @@ class CreateTaskRequest(BaseModel):
         default=None,
         description="Optional override for debugging; omit when using workflow.",
     )
-    max_steps: int | None = Field(default=None, ge=1, le=50)
 
     @model_validator(mode="after")
     def workflow_or_start_url(self) -> "CreateTaskRequest":

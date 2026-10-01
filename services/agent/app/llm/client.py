@@ -41,12 +41,16 @@ def _require_api_key() -> str:
     return settings.groq_api_key
 
 
-def _chat_model() -> ChatGroq:
-    return ChatGroq(
-        model=settings.groq_model,
-        api_key=_require_api_key(),
-        temperature=0.2,
-    )
+def _chat_model(*, json_object: bool = False) -> ChatGroq:
+    """Groq chat model. Use json_object=True for structured action/extract calls."""
+    kwargs: dict = {
+        "model": settings.groq_model,
+        "api_key": _require_api_key(),
+        "temperature": 0.2,
+    }
+    if json_object:
+        kwargs["model_kwargs"] = {"response_format": {"type": "json_object"}}
+    return ChatGroq(**kwargs)
 
 
 def _normalize_action(action: AgentAction) -> AgentAction:
@@ -75,6 +79,6 @@ async def propose_next_action(user_prompt: str, snapshot_text: str) -> AgentActi
         SystemMessage(content=SYSTEM_PROMPT),
         HumanMessage(content=human_content),
     ]
-    llm = _chat_model()
+    llm = _chat_model(json_object=True)
     parsed = await invoke_structured(llm, AgentAction, messages)
     return _normalize_action(parsed)

@@ -22,7 +22,7 @@ async def extract_recommendations(
     plan: str | None = None,
 ) -> RecommendationExtraction:
     """LLM structured extraction validated against allowlist via RecommendationItem."""
-    llm = _chat_model()
+    llm = _chat_model(json_object=True)
     snapshot_text = _trim_snapshot(snapshot_text)
     context = f"User goal:\n{user_prompt}\n\nCurrent page URL:\n{page_url}\n"
     if plan:
