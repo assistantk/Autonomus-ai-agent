@@ -1,0 +1,43 @@
+# Development and Recording Workflow
+
+This repository is built **one YouTube chapter at a time**. Each chapter has its own Git branch and its own English documentation file under `docs/chapters/`.
+
+## Branches
+
+| Rule | Detail |
+|------|--------|
+| **`main`** | Always contains the latest **merged** project state. |
+| **Chapter branches** | Named `chapter/NN-short-slug` (e.g. `chapter/01-monorepo-and-dev-environment`). |
+| **Branch from** | Always create a chapter branch from **current `main`**. |
+| **After a chapter** | Merge the chapter branch into `main` with a merge commit (`--no-ff`). |
+| **Keep branches** | Do **not** delete chapter branches after merge. |
+| **Last chapter** | No extra merge step beyond the usual chapter merge into `main`. |
+
+## Documentation
+
+| File | Purpose |
+|------|---------|
+| `ai_browser_agent_specification.md` | Product and architecture (PRD). |
+| `youtube_implementation_chapters.md` | Chapter index, timing, demo checkpoints. |
+| `docs/chapters/chapter-NN-*.md` | **Per-chapter build order**, file-by-file explanations, and recording notes. |
+
+- All documentation is **English only**.
+- Do **not** merge chapter docs into a single file; keep one `.md` per chapter permanently.
+- Update the chapter doc **as each file is created** (build order + purpose).
+
+## Implementation vs recording
+
+1. Implement on the chapter branch following `docs/chapters/chapter-NN-*.md`.
+2. Pass the demo checkpoint from `youtube_implementation_chapters.md`.
+3. Merge into `main`.
+4. Record the video later by following the same chapter doc in order.
+
+## Chapter index
+
+| Ch. | Branch | Doc |
+|-----|--------|-----|
+| 0 | (on `main`) | `docs/chapters/chapter-00-intro-and-roadmap.md` |
+| 1 | `chapter/01-monorepo-and-dev-environment` | `docs/chapters/chapter-01-monorepo-and-dev-environment.md` |
+| 2+ | TBD | Created when each chapter starts |
+
+See `youtube_implementation_chapters.md` for the full list (Chapters 0–18).
