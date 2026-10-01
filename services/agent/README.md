@@ -56,6 +56,12 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
   curl -s "http://localhost:8000/debug/snapshot?url=https://en.wikipedia.org/wiki/Python&persist=true" \
     | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['element_count']); print(d['screenshot_path'])"
   ```
+- LangGraph async task (Chapter 6):
+  ```bash
+  curl -s -X POST http://localhost:8000/tasks -H "Content-Type: application/json" \
+    -d '{"prompt":"Go to Python programming language on Wikipedia","start_url":"https://en.wikipedia.org/wiki/Python","max_steps":7}'
+  # Then: curl -s http://localhost:8000/tasks/<task_id> | python3 -m json.tool
+  ```
 - Simple multi-step loop (Chapter 5):
   ```bash
   curl -s -X POST http://localhost:8000/tasks/run-sync \

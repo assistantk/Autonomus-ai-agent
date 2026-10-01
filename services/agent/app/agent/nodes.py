@@ -1,0 +1,145 @@
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.runnables import RunnableConfig
+from playwright.async_api import Page
+
+from app.browser.executor import execute_action
+from app.config import settings
+from app.llm.client import _chat_model, propose_next_action
+from app.observe.page_snapshot import build_page_snapshot
+from app.schemas.action import ActionType, AgentAction
+from app.schemas.tasks import StepRecord
+from app.agent.state import AgentState
+
+
+def _page_from_config(config: RunnableConfig) -> Page:
+    page = config.get("configurable", {}).get("page")
+    if page is None:
+        msg = "Playwright page missing from graph config"
+        raise RuntimeError(msg)
+    return page
+
+
+async def plan_node(state: AgentState) -> dict:
+    """Break the user goal into a short text plan."""
+    llm = _chat_model()
+    response = await llm.ainvoke(
+        [
+            SystemMessage(content="Write a 2-4 bullet plan to accomplish the web task."),
+            HumanMessage(content=f"Goal:\n{state['prompt']}\nStart URL: {state['start_url']}"),
+        ],
+    )
+    content = response.content if isinstance(response.content, str) else str(response.content)
+    return {
+        "plan": content,
+        "step_count": 0,
+        "steps": [],
+        "status": "running",
+        "message": None,
+        "last_error": None,
+    }
+
+
+async def observe_node(state: AgentState, config: RunnableConfig) -> dict:
+    page = _page_from_config(config)
+    snapshot = await build_page_snapshot(page, settings.max_snapshot_refs)
+    return {
+        "snapshot_text": snapshot["snapshot_text"],
+        "current_title": snapshot["title"],
+        "current_url": snapshot["final_url"],
+    }
+
+
+async def act_node(state: AgentState) -> dict:
+    goal = state["prompt"]
+    if state.get("plan"):
+        goal = f"Plan:\n{state['plan']}\n\nGoal:\n{goal}"
+    proposed = await propose_next_action(goal, state["snapshot_text"])
+    return {"proposed_action": proposed.model_dump(mode="json")}
+
+
+async def execute_node(state: AgentState, config: RunnableConfig) -> dict:
+    page = _page_from_config(config)
+    action = AgentAction.model_validate(state["proposed_action"])
+    step_index = state.get("step_count", 0) + 1
+    execution: dict | None = None
+    execution_error: str | None = None
+    snapshot = await build_page_snapshot(page, settings.max_snapshot_refs)
+
+    try:
+        execution = await execute_action(page, action)
+        snapshot = await build_page_snapshot(page, settings.max_snapshot_refs)
+    except (ValueError, Exception) as exc:  # noqa: BLE001
+        execution_error = str(exc)
+
+    record = StepRecord(
+        step=step_index,
+        proposed_action=action,
+        execution=execution,
+        execution_error=execution_error,
+        page_title=snapshot["title"],
+        page_url=snapshot["final_url"],
+    )
+    steps = list(state.get("steps") or [])
+    steps.append(record)
+
+    update: dict = {
+        "steps": steps,
+        "step_count": step_index,
+        "current_title": snapshot["title"],
+        "current_url": snapshot["final_url"],
+        "snapshot_text": snapshot["snapshot_text"],
+        "last_error": execution_error,
+    }
+    if execution_error:
+        update["status"] = "error"
+        update["message"] = execution_error
+    return update
+
+
+async def record_terminal_node(state: AgentState) -> dict:
+    """Record done / need_human without browser execution."""
+    action = AgentAction.model_validate(state["proposed_action"])
+    step_index = state.get("step_count", 0) + 1
+    record = StepRecord(
+        step=step_index,
+        proposed_action=action,
+        execution=None,
+        execution_error=None,
+        page_title=state.get("current_title") or "",
+        page_url=state.get("current_url") or state["start_url"],
+    )
+    steps = list(state.get("steps") or [])
+    steps.append(record)
+    if action.action_type == ActionType.DONE:
+        return {
+            "steps": steps,
+            "step_count": step_index,
+            "status": "done",
+            "message": action.thought,
+        }
+    return {
+        "steps": steps,
+        "step_count": step_index,
+        "status": "need_human",
+        "message": action.reason or action.thought,
+    }
+
+
+async def evaluate_node(state: AgentState) -> dict:
+    """Decide whether to continue looping."""
+    if state.get("status") in ("error", "done", "need_human"):
+        return {}
+    if state.get("step_count", 0) >= state.get("max_steps", settings.agent_max_steps):
+        return {
+            "status": "max_steps_reached",
+            "message": f"Stopped after {state['step_count']} steps.",
+        }
+    return {}
+
+
+async def complete_node(state: AgentState) -> dict:
+    """Normalize terminal status."""
+    status = state.get("status") or "max_steps_reached"
+    if status == "running":
+        status = "max_steps_reached"
+    return {"status": status}
