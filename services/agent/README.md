@@ -9,6 +9,7 @@ cd services/agent
 python3 -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e .
+playwright install chromium
 ```
 
 ## Run
@@ -21,3 +22,9 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 - Health: [http://localhost:8000/health](http://localhost:8000/health)
 - OpenAPI: [http://localhost:8000/docs](http://localhost:8000/docs)
+- Smoke navigate (allowlisted URL):
+  ```bash
+  curl -s -X POST http://localhost:8000/debug/navigate \
+    -H "Content-Type: application/json" \
+    -d '{"url":"https://en.wikipedia.org/wiki/Python"}'
+  ```

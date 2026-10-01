@@ -1,5 +1,7 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.paths import DEFAULT_ALLOWLIST_PATH
+
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
@@ -10,6 +12,10 @@ class Settings(BaseSettings):
     debug: bool = False
     host: str = "0.0.0.0"
     port: int = 8000
+
+    headless: bool = True
+    navigation_timeout_ms: int = 30_000
+    allowlist_path: str = str(DEFAULT_ALLOWLIST_PATH)
 
 
 settings = Settings()
