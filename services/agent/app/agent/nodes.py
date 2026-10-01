@@ -137,6 +137,42 @@ async def evaluate_node(state: AgentState) -> dict:
     return {}
 
 
+async def extract_node(state: AgentState) -> dict:
+    """Build RecommendationItem list when the run succeeded (Chapter 8)."""
+    if state.get("status") != "done":
+        return {"items": [], "sources_used": []}
+
+    from urllib.parse import urlparse
+
+    from app.llm.extract import extract_recommendations
+    from app.schemas.recommendation import RecommendationItem
+
+    try:
+        extraction = await extract_recommendations(
+            state["prompt"],
+            state.get("snapshot_text") or "",
+            page_url=state.get("current_url") or state["start_url"],
+            plan=state.get("plan"),
+        )
+        return {
+            "items": [item.model_dump(mode="json") for item in extraction.items],
+            "sources_used": extraction.sources_used,
+        }
+    except Exception:  # noqa: BLE001
+        page_url = state.get("current_url") or state["start_url"]
+        host = urlparse(page_url).hostname
+        fallback = RecommendationItem(
+            title=state.get("current_title") or "Result",
+            url=page_url,
+            summary=state.get("message"),
+            source_site=host,
+        )
+        return {
+            "items": [fallback.model_dump(mode="json")],
+            "sources_used": [host] if host else [],
+        }
+
+
 async def complete_node(state: AgentState) -> dict:
     """Normalize terminal status."""
     status = state.get("status") or "max_steps_reached"

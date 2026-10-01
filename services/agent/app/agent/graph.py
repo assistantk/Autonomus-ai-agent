@@ -31,6 +31,7 @@ def build_agent_graph():
     graph.add_node("execute", nodes.execute_node)
     graph.add_node("terminal", nodes.record_terminal_node)
     graph.add_node("evaluate", nodes.evaluate_node)
+    graph.add_node("extract", nodes.extract_node)
     graph.add_node("complete", nodes.complete_node)
 
     graph.add_edge(START, "plan")
@@ -43,7 +44,8 @@ def build_agent_graph():
         _route_after_evaluate,
         {"observe": "observe", "complete": "complete"},
     )
-    graph.add_edge("terminal", "complete")
+    graph.add_edge("terminal", "extract")
+    graph.add_edge("extract", "complete")
     graph.add_edge("complete", END)
 
     return graph.compile()

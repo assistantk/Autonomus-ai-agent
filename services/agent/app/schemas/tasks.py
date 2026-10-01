@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field, HttpUrl
 
-from app.schemas.action import ActionType, AgentAction
+from app.schemas.action import AgentAction
+from app.schemas.recommendation import RecommendationItem
 
 
 class RunSyncRequest(BaseModel):
@@ -33,3 +34,6 @@ class RunSyncResponse(BaseModel):
     final_title: str
     steps: list[StepRecord]
     message: str | None = None
+    items: list[RecommendationItem] = Field(default_factory=list)
+    sources_used: list[str] = Field(default_factory=list)
+    steps_count: int = 0

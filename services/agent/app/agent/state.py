@@ -19,3 +19,5 @@ class AgentState(TypedDict, total=False):
     status: str
     message: str | None
     last_error: str | None
+    items: list[dict]
+    sources_used: list[str]

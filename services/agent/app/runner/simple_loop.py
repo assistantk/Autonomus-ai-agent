@@ -4,6 +4,8 @@ from app.config import settings
 from app.llm.client import propose_next_action
 from app.observe.page_snapshot import build_page_snapshot
 from app.schemas.action import ActionType, AgentAction
+from app.llm.extract import extract_recommendations
+from app.runner.results import build_run_response
 from app.schemas.tasks import RunSyncResponse, StepRecord
 
 
@@ -23,10 +25,12 @@ async def run_simple_loop(
     message: str | None = None
     final_title = ""
     final_url = start_url
+    last_snapshot_text = ""
 
     async with browser_manager.open_page(start_url) as page:
         for step_index in range(1, limit + 1):
             snapshot = await build_page_snapshot(page, settings.max_snapshot_refs)
+            last_snapshot_text = snapshot["snapshot_text"]
             proposed = await propose_next_action(prompt, snapshot["snapshot_text"])
 
             if proposed.action_type == ActionType.DONE:
@@ -63,7 +67,21 @@ async def run_simple_loop(
         final_title = await page.title()
         final_url = page.url
 
-    return RunSyncResponse(
+    items_raw: list[dict] = []
+    sources_used: list[str] = []
+    if status == "done":
+        try:
+            ext = await extract_recommendations(
+                prompt,
+                last_snapshot_text,
+                page_url=final_url,
+            )
+            items_raw = [i.model_dump(mode="json") for i in ext.items]
+            sources_used = ext.sources_used
+        except Exception:  # noqa: BLE001
+            pass
+
+    return build_run_response(
         status=status,
         prompt=prompt,
         start_url=start_url,
@@ -71,6 +89,8 @@ async def run_simple_loop(
         final_title=final_title,
         steps=steps,
         message=message,
+        items_raw=items_raw,
+        sources_used=sources_used,
     )
 
 

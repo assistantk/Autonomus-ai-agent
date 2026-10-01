@@ -4,6 +4,7 @@ from app.agent.graph import build_agent_graph
 from app.agent.state import AgentState
 from app.browser.manager import BrowserManager
 from app.config import settings
+from app.runner.results import build_run_response
 from app.schemas.tasks import RunSyncResponse
 
 
@@ -31,13 +32,15 @@ async def run_langgraph_task(
         "message": None,
         "last_error": None,
         "proposed_action": None,
+        "items": [],
+        "sources_used": [],
     }
 
     async with browser_manager.open_page(start_url) as page:
         config = RunnableConfig(configurable={"page": page})
         final_state = await graph.ainvoke(initial, config)
 
-    return RunSyncResponse(
+    return build_run_response(
         status=final_state.get("status") or "max_steps_reached",
         prompt=prompt,
         start_url=start_url,
@@ -45,4 +48,6 @@ async def run_langgraph_task(
         final_title=final_state.get("current_title") or "",
         steps=final_state.get("steps") or [],
         message=final_state.get("message"),
+        items_raw=final_state.get("items"),
+        sources_used=final_state.get("sources_used"),
     )
