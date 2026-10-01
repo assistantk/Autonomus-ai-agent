@@ -83,7 +83,12 @@ async def run_langgraph_task(
             metadata=metadata,
         )
         async for chunk in graph.astream(initial, config, stream_mode="updates"):
+            if not isinstance(chunk, dict):
+                continue
             for node_name, update in chunk.items():
+                # LangGraph may emit `None` when a node returns no state patch (e.g. evaluate).
+                if not isinstance(update, dict):
+                    continue
                 final_state = {**final_state, **update}
                 await _handle_node_update(node_name, update, page)
 

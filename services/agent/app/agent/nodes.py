@@ -12,7 +12,8 @@ from app.agent.state import AgentState
 
 
 def _page_from_config(config: RunnableConfig) -> Page:
-    page = config.get("configurable", {}).get("page")
+    configurable = config.get("configurable") or {}
+    page = configurable.get("page")
     if page is None:
         msg = "Playwright page missing from graph config"
         raise RuntimeError(msg)
