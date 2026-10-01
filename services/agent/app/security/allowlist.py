@@ -8,6 +8,10 @@ from fastapi import HTTPException
 from app.paths import DEFAULT_ALLOWLIST_PATH
 
 
+class AllowlistViolationError(ValueError):
+    """Raised when a URL host is not on the allowlist (executor / graph)."""
+
+
 @lru_cache
 def load_allowed_hosts(allowlist_path: str | None = None) -> frozenset[str]:
     """Load normalized hostnames from YAML allowlist."""
@@ -27,19 +31,51 @@ def load_allowed_hosts(allowlist_path: str | None = None) -> frozenset[str]:
     return frozenset(str(h).lower().strip() for h in hosts)
 
 
-def assert_url_allowed(url: str, allowlist_path: str | None = None) -> None:
-    """Raise HTTP 403 if the URL host is not on the allowlist."""
+def hostname_allowed(hostname: str, allowlist_path: str | None = None) -> bool:
+    """True if hostname matches an allowlist entry or is its subdomain."""
+    host = hostname.lower().strip()
+    if not host:
+        return False
+
+    allowed = load_allowed_hosts(allowlist_path)
+    for entry in allowed:
+        if host == entry or host.endswith(f".{entry}"):
+            return True
+    return False
+
+
+def validate_url_allowed(url: str, allowlist_path: str | None = None) -> str:
+    """
+    Validate URL scheme and host. Returns normalized hostname if allowed.
+    Raises AllowlistViolationError or ValueError.
+    """
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https"):
-        raise HTTPException(status_code=400, detail="URL must use http or https")
+        msg = "URL must use http or https"
+        raise ValueError(msg)
 
     hostname = (parsed.hostname or "").lower()
     if not hostname:
-        raise HTTPException(status_code=400, detail="URL must include a host")
+        msg = "URL must include a host"
+        raise ValueError(msg)
 
-    allowed = load_allowed_hosts(allowlist_path)
-    if hostname not in allowed:
-        raise HTTPException(
-            status_code=403,
-            detail=f"Host is not allowlisted: {hostname}",
-        )
+    if not hostname_allowed(hostname, allowlist_path):
+        msg = f"Host is not allowlisted: {hostname}"
+        raise AllowlistViolationError(msg)
+
+    return hostname
+
+
+def assert_url_allowed(url: str, allowlist_path: str | None = None) -> None:
+    """Raise HTTP 403 if the URL host is not on the allowlist (API routes)."""
+    try:
+        validate_url_allowed(url, allowlist_path)
+    except AllowlistViolationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+def assert_page_allowed(page_url: str, allowlist_path: str | None = None) -> None:
+    """Raise AllowlistViolationError after navigation if landing URL is blocked."""
+    validate_url_allowed(page_url, allowlist_path)

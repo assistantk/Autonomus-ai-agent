@@ -1,11 +1,12 @@
 import asyncio
 from typing import Any
+from urllib.parse import urljoin, urlparse
 
 from playwright.async_api import Page
 
 from app.config import settings
 from app.schemas.action import ActionType, AgentAction
-from app.security.allowlist import assert_url_allowed
+from app.security.allowlist import AllowlistViolationError, assert_page_allowed, validate_url_allowed
 
 
 async def _resolve_element(page: Page, ref: int) -> Any:
@@ -46,6 +47,17 @@ async def _resolve_element(page: Page, ref: int) -> Any:
     return element
 
 
+async def _href_if_link(element) -> str | None:
+    href = await element.get_attribute("href")
+    if not href or href.startswith("#") or href.lower().startswith("javascript:"):
+        return None
+    return href
+
+
+def _enforce_post_navigation(page: Page) -> None:
+    assert_page_allowed(page.url, settings.allowlist_path)
+
+
 async def execute_action(page: Page, action: AgentAction) -> dict[str, Any]:
     """Apply one AgentAction on the current Playwright page."""
     action_type = action.action_type
@@ -54,12 +66,13 @@ async def execute_action(page: Page, action: AgentAction) -> dict[str, Any]:
         if not action.url:
             msg = "navigate requires url"
             raise ValueError(msg)
-        assert_url_allowed(action.url, settings.allowlist_path)
+        validate_url_allowed(action.url, settings.allowlist_path)
         await page.goto(
             action.url,
             wait_until="domcontentloaded",
             timeout=settings.navigation_timeout_ms,
         )
+        _enforce_post_navigation(page)
         return {"status": "ok", "detail": "navigated", "final_url": page.url}
 
     if action_type == ActionType.CLICK:
@@ -67,7 +80,23 @@ async def execute_action(page: Page, action: AgentAction) -> dict[str, Any]:
             msg = "click requires ref"
             raise ValueError(msg)
         element = await _resolve_element(page, action.ref)
+        pending_href = await _href_if_link(element)
+        if pending_href:
+            absolute = urljoin(page.url, pending_href)
+            if absolute.startswith("http"):
+                try:
+                    validate_url_allowed(absolute, settings.allowlist_path)
+                except AllowlistViolationError as exc:
+                    host = urlparse(absolute).hostname or absolute
+                    msg = f"Click would open non-allowlisted host: {host}"
+                    raise AllowlistViolationError(msg) from exc
         await element.click()
+        await page.wait_for_load_state("domcontentloaded", timeout=settings.navigation_timeout_ms)
+        try:
+            _enforce_post_navigation(page)
+        except AllowlistViolationError as exc:
+            msg = f"Click navigated to blocked URL: {page.url}"
+            raise AllowlistViolationError(msg) from exc
         return {"status": "ok", "detail": "clicked", "ref": action.ref, "final_url": page.url}
 
     if action_type == ActionType.TYPE:
