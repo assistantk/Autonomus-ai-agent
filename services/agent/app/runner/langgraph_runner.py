@@ -3,6 +3,7 @@ from langchain_core.runnables import RunnableConfig
 from app.agent.graph import build_agent_graph
 from app.agent.state import AgentState
 from app.browser.manager import BrowserManager
+from app.browser.wikipedia_helpers import bootstrap_wikipedia
 from app.config import settings
 from app.observe.page_snapshot import build_page_snapshot
 from app.runner.results import build_run_response
@@ -77,6 +78,7 @@ async def run_langgraph_task(
             await event_bus.publish("error", {"message": update["last_error"]})
 
     async with browser_manager.open_page(start_url) as page:
+        await bootstrap_wikipedia(page)
         config = RunnableConfig(
             configurable={"page": page},
             run_name="autonomous-web-agent",

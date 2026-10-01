@@ -3,45 +3,7 @@ from typing import Any
 
 from playwright.async_api import Page
 
-EXTRACT_INTERACTABLES_JS = """
-(maxRefs) => {
-  const selector = [
-    'a[href]',
-    'button',
-    'input:not([type=hidden])',
-    'textarea',
-    'select',
-    '[role="button"]',
-    '[role="link"]',
-  ].join(',');
-
-  const nodes = Array.from(document.querySelectorAll(selector));
-  const visible = nodes.filter((el) => {
-    const style = window.getComputedStyle(el);
-    if (style.visibility === 'hidden' || style.display === 'none') return false;
-    const rect = el.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0;
-  });
-
-  return visible.slice(0, maxRefs).map((el, index) => {
-    const tag = el.tagName.toLowerCase();
-    const text = (el.innerText || el.getAttribute('aria-label') ||
-      el.getAttribute('placeholder') || el.getAttribute('name') || '').trim();
-    const href = el.href || el.getAttribute('href') || null;
-    let role = el.getAttribute('role') || tag;
-    if (tag === 'a' && href) role = 'link';
-    if (tag === 'button') role = 'button';
-    return {
-      ref: index + 1,
-      tag,
-      role,
-      name: text.slice(0, 120),
-      href: href ? String(href).slice(0, 500) : null,
-      input_type: el.getAttribute('type'),
-    };
-  });
-}
-"""
+from app.browser.snapshot_refs import EXTRACT_INTERACTABLES_JS
 
 
 def format_snapshot_text(title: str, url: str, elements: list[dict[str, Any]]) -> str:

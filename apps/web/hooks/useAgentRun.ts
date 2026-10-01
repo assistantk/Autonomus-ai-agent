@@ -123,16 +123,22 @@ export function useAgentRun() {
           const runStatus = data.result.status;
           if (runStatus === "done") {
             setPhase("completed");
-          } else if (
-            runStatus === "max_steps_reached" ||
-            runStatus === "error" ||
-            runStatus === "need_human"
-          ) {
+          } else if (runStatus === "max_steps_reached") {
+            if ((data.result.items?.length ?? 0) > 0) {
+              setPhase("completed");
+              setRunError(
+                data.result.message ??
+                  "Step limit reached — showing partial links from the last page.",
+              );
+            } else {
+              setRunError(
+                data.result.message ?? "Agent stopped at the step limit without useful links.",
+              );
+              setPhase("failed");
+            }
+          } else if (runStatus === "error" || runStatus === "need_human") {
             setRunError(
-              data.result.message ??
-                (runStatus === "max_steps_reached"
-                  ? "Agent stopped at the step limit without finishing."
-                  : `Run ended with status: ${runStatus}`),
+              data.result.message ?? `Run ended with status: ${runStatus}`,
             );
             setPhase("failed");
           }

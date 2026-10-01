@@ -170,8 +170,9 @@ async def evaluate_node(state: AgentState) -> dict:
 
 
 async def extract_node(state: AgentState) -> dict:
-    """Build RecommendationItem list when the run succeeded (Chapter 8)."""
-    if state.get("status") != "done":
+    """Build RecommendationItem list when the run succeeded or hit step limit."""
+    status = state.get("status")
+    if status not in ("done", "max_steps_reached"):
         return {"items": [], "sources_used": []}
 
     from urllib.parse import urlparse

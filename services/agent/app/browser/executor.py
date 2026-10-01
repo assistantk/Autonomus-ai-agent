@@ -4,6 +4,7 @@ from urllib.parse import urljoin, urlparse
 
 from playwright.async_api import Page
 
+from app.browser.snapshot_refs import RESOLVE_REF_ELEMENT_JS
 from app.config import settings
 from app.schemas.action import ActionType, AgentAction
 from app.security.allowlist import AllowlistViolationError, assert_page_allowed, validate_url_allowed
@@ -16,28 +17,7 @@ async def _resolve_element(page: Page, ref: int) -> Any:
         raise ValueError(msg)
 
     handle = await page.evaluate_handle(
-        """
-        ([ref, maxRefs]) => {
-          const selector = [
-            'a[href]',
-            'button',
-            'input:not([type=hidden])',
-            'textarea',
-            'select',
-            '[role="button"]',
-            '[role="link"]',
-          ].join(',');
-          const nodes = Array.from(document.querySelectorAll(selector));
-          const visible = nodes.filter((el) => {
-            const style = window.getComputedStyle(el);
-            if (style.visibility === 'hidden' || style.display === 'none') return false;
-            const rect = el.getBoundingClientRect();
-            return rect.width > 0 && rect.height > 0;
-          });
-          const list = visible.slice(0, maxRefs);
-          return list[ref - 1] || null;
-        }
-        """,
+        RESOLVE_REF_ELEMENT_JS,
         [ref, settings.max_snapshot_refs],
     )
     element = handle.as_element()
