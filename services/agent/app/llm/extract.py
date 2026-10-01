@@ -1,8 +1,8 @@
 from langchain_core.messages import HumanMessage, SystemMessage
 from urllib.parse import urlparse
 
-from app.config import settings
-from app.llm.client import _chat_model
+from app.llm.client import _chat_model, _trim_snapshot
+from app.llm.structured import invoke_structured
 from app.schemas.recommendation import RecommendationExtraction, RecommendationItem
 
 EXTRACT_SYSTEM = """You extract structured recommendations from a web page snapshot.
@@ -23,18 +23,15 @@ async def extract_recommendations(
 ) -> RecommendationExtraction:
     """LLM structured extraction validated against allowlist via RecommendationItem."""
     llm = _chat_model()
-    model = llm.with_structured_output(RecommendationExtraction, method="json_mode")
+    snapshot_text = _trim_snapshot(snapshot_text)
     context = f"User goal:\n{user_prompt}\n\nCurrent page URL:\n{page_url}\n"
     if plan:
         context += f"\nPlan:\n{plan}\n"
     context += f"\nPage snapshot:\n{snapshot_text}"
 
-    result = await model.ainvoke(
-        [SystemMessage(content=EXTRACT_SYSTEM), HumanMessage(content=context)],
-    )
-    extraction = result if isinstance(result, RecommendationExtraction) else RecommendationExtraction.model_validate(result)
+    messages = [SystemMessage(content=EXTRACT_SYSTEM), HumanMessage(content=context)]
+    extraction = await invoke_structured(llm, RecommendationExtraction, messages)
 
-    # Fill source_site from URL when missing
     items: list[RecommendationItem] = []
     hosts: set[str] = set(extraction.sources_used)
     for item in extraction.items:
