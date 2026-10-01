@@ -1,0 +1,21 @@
+from typing import TypedDict
+
+from app.schemas.tasks import StepRecord
+
+
+class AgentState(TypedDict, total=False):
+    """In-memory LangGraph state (Chapter 6). Playwright page is passed via RunnableConfig."""
+
+    prompt: str
+    start_url: str
+    max_steps: int
+    plan: str
+    snapshot_text: str
+    current_title: str
+    current_url: str
+    proposed_action: dict | None
+    step_count: int
+    steps: list[StepRecord]
+    status: str
+    message: str | None
+    last_error: str | None
