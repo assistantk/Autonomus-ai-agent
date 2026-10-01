@@ -25,7 +25,9 @@ async def plan_node(state: AgentState) -> dict:
     llm = _chat_model()
     response = await llm.ainvoke(
         [
-            SystemMessage(content="Write a 2-4 bullet plan to accomplish the web task."),
+            SystemMessage(
+                content="Write a 2-4 bullet plan to accomplish the web task. Plain text only, no tools.",
+            ),
             HumanMessage(content=f"Goal:\n{state['prompt']}\nStart URL: {state['start_url']}"),
         ],
     )

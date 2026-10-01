@@ -169,7 +169,7 @@ export function useAgentRun() {
   );
 
   const startRun = useCallback(
-    async (prompt: string, workflow: string, maxSteps?: number) => {
+    async (prompt: string, workflow: string) => {
       reset();
       setPhase("starting");
       setRunError(null);
@@ -178,7 +178,6 @@ export function useAgentRun() {
         const created = await createTask({
           prompt,
           workflow,
-          max_steps: maxSteps,
         });
         setTaskId(created.task_id);
         setRunMeta({

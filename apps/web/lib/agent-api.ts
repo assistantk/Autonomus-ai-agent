@@ -4,7 +4,6 @@ import type { WorkflowListResponse } from "@/lib/workflows";
 export type CreateTaskPayload = {
   prompt: string;
   workflow: string;
-  max_steps?: number;
 };
 
 export type CreateTaskResponse = {

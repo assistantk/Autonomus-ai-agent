@@ -16,7 +16,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,7 +40,6 @@ export function AgentDashboard() {
   const [tools, setTools] = useState<WorkflowTool[]>(FALLBACK_WORKFLOWS);
   const [workflowId, setWorkflowId] = useState<string | null>("knowledge");
   const [prompt, setPrompt] = useState("");
-  const [maxSteps, setMaxSteps] = useState(15);
 
   const {
     phase,
@@ -51,7 +49,6 @@ export function AgentDashboard() {
     items,
     runError,
     result,
-    runMeta,
     startRun,
     reset,
     stopWatching,
@@ -87,7 +84,7 @@ export function AgentDashboard() {
     if (!prompt.trim() || !workflowId || isBusy) {
       return;
     }
-    void startRun(prompt.trim(), workflowId, maxSteps);
+    void startRun(prompt.trim(), workflowId);
   };
 
   return (
@@ -163,35 +160,20 @@ export function AgentDashboard() {
                     disabled={!workflowId || isBusy}
                   />
                 </div>
-                <div className="flex flex-wrap items-end gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="agent-max-steps">Max steps</Label>
-                    <Input
-                      id="agent-max-steps"
-                      type="number"
-                      min={1}
-                      max={50}
-                      value={maxSteps}
-                      onChange={(e) => setMaxSteps(Number(e.target.value) || 10)}
-                      className="w-24"
-                      disabled={isBusy}
-                    />
-                  </div>
-                  <div className="flex flex-1 flex-wrap gap-2">
-                    <Button type="submit" disabled={!workflowId || isBusy || !prompt.trim()} size="lg">
-                      {isBusy ? "Running…" : "Run research"}
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit" disabled={!workflowId || isBusy || !prompt.trim()} size="lg">
+                    {isBusy ? "Running…" : "Run research"}
+                  </Button>
+                  {isBusy && (
+                    <Button type="button" variant="outline" onClick={stopWatching}>
+                      Stop stream
                     </Button>
-                    {isBusy && (
-                      <Button type="button" variant="outline" onClick={stopWatching}>
-                        Stop stream
-                      </Button>
-                    )}
-                    {(phase === "completed" || phase === "failed") && (
-                      <Button type="button" variant="ghost" onClick={reset}>
-                        New run
-                      </Button>
-                    )}
-                  </div>
+                  )}
+                  {(phase === "completed" || phase === "failed") && (
+                    <Button type="button" variant="ghost" onClick={reset}>
+                      New run
+                    </Button>
+                  )}
                 </div>
               </form>
               {runError && (
@@ -199,11 +181,6 @@ export function AgentDashboard() {
                   <AlertTitle>Run failed</AlertTitle>
                   <AlertDescription className="break-words">{runError}</AlertDescription>
                 </Alert>
-              )}
-              {runMeta?.startUrl && (
-                <p className="mt-4 font-mono text-[11px] text-muted-foreground">
-                  Start: {runMeta.startUrl}
-                </p>
               )}
             </CardContent>
           </Card>

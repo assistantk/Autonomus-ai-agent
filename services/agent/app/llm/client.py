@@ -18,6 +18,7 @@ Output JSON with these fields:
 - reason: optional extra note
 
 Rules:
+- Output JSON only. Never call external tools or functions (no browser.open, etc.).
 - Use "click" or "type" with a valid ref from the snapshot when interacting with the page.
 - Use "navigate" only with a full https URL when a direct navigation is needed.
 - Use "done" when the goal is already satisfied on the current page.

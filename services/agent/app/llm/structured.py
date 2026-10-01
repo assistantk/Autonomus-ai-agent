@@ -1,4 +1,4 @@
-"""Groq-safe structured LLM output (json_mode + manual JSON fallback)."""
+"""Groq-safe structured LLM output — plain JSON text only (no tool binding)."""
 
 from __future__ import annotations
 
@@ -7,10 +7,13 @@ import re
 from typing import TypeVar
 
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel
 
 T = TypeVar("T", bound=BaseModel)
+
+JSON_ONLY_SYSTEM = """You are a JSON API. Reply with exactly one JSON object and nothing else.
+Do NOT call tools, functions, or browser actions. No markdown fences, no prose."""
 
 
 def _parse_json_object(text: str) -> dict:
@@ -18,11 +21,39 @@ def _parse_json_object(text: str) -> dict:
     if cleaned.startswith("```"):
         cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
         cleaned = re.sub(r"\s*```$", "", cleaned)
+    # Some models wrap extra text; grab first {...} block.
+    if not cleaned.startswith("{"):
+        match = re.search(r"\{[\s\S]*\}", cleaned)
+        if match:
+            cleaned = match.group(0)
     data = json.loads(cleaned)
     if not isinstance(data, dict):
         msg = "Expected JSON object"
         raise TypeError(msg)
     return data
+
+
+def _message_text(content: object) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for block in content:
+            if isinstance(block, dict) and block.get("type") == "text":
+                parts.append(str(block.get("text", "")))
+            else:
+                parts.append(str(block))
+        return "".join(parts)
+    return str(content)
+
+
+def _schema_hint(model_cls: type[BaseModel]) -> str:
+    schema = model_cls.model_json_schema()
+    props = schema.get("properties") or {}
+    required = schema.get("required") or []
+    lines = [f"- {name} ({props.get(name, {}).get('type', 'any')})" for name in props]
+    req = ", ".join(required) if required else "see schema"
+    return "Required JSON fields:\n" + "\n".join(lines) + f"\nRequired keys: {req}"
 
 
 async def invoke_structured(
@@ -33,38 +64,31 @@ async def invoke_structured(
     retries: int = 3,
 ) -> T:
     """
-    Parse structured output from Groq models.
+    Parse structured output for Groq openai/gpt-oss-* models.
 
-    Do not use function_calling on openai/gpt-oss-* — Groq returns tool_use_failed.
+    LangChain ``with_structured_output`` can trigger tool_use_failed on Groq when the
+    model emits spurious tool calls (e.g. browser.open). We use raw chat + JSON parse.
     """
+    schema_msg = SystemMessage(content=f"{JSON_ONLY_SYSTEM}\n\n{_schema_hint(model_cls)}")
     last_error: Exception | None = None
 
-    for _ in range(retries):
+    for attempt in range(retries):
         try:
-            bound = llm.with_structured_output(model_cls, method="json_mode")
-            result = await bound.ainvoke(messages)
-            if isinstance(result, model_cls):
-                return result
-            return model_cls.model_validate(result)
+            hint = HumanMessage(
+                content=(
+                    "Output ONLY valid JSON for the next action. "
+                    "No tools. Attempt "
+                    f"{attempt + 1}."
+                ),
+            )
+            response = await llm.ainvoke([schema_msg, *messages, hint])
+            if isinstance(response, AIMessage) and response.tool_calls:
+                raise ValueError("Model returned tool_calls instead of JSON")
+
+            text = _message_text(response.content)
+            return model_cls.model_validate(_parse_json_object(text))
         except Exception as exc:  # noqa: BLE001
             last_error = exc
 
-    json_hint = HumanMessage(
-        content=(
-            "Respond with a single JSON object only (no markdown, no commentary). "
-            f"Schema fields: {list(model_cls.model_json_schema().get('properties', {}).keys())}"
-        ),
-    )
-    try:
-        response = await llm.ainvoke([*messages, json_hint])
-        content = response.content
-        if isinstance(content, list):
-            content = "".join(
-                block.get("text", "") if isinstance(block, dict) else str(block) for block in content
-            )
-        if not isinstance(content, str):
-            content = str(content)
-        return model_cls.model_validate(_parse_json_object(content))
-    except Exception as exc:  # noqa: BLE001
-        msg = f"LLM structured output failed: {last_error or exc}"
-        raise RuntimeError(msg) from exc
+    msg = f"LLM structured output failed: {last_error}"
+    raise RuntimeError(msg) from last_error
