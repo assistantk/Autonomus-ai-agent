@@ -32,5 +32,18 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-20b"
     agent_max_steps: int = 25
 
+    langsmith_tracing: bool = False
+    langsmith_api_key: str = ""
+    langsmith_project: str = "autonomous-web-agent"
+
 
 settings = Settings()
+
+
+def _bootstrap_observability() -> None:
+    from app.observability.langsmith import apply_langsmith_env
+
+    apply_langsmith_env()
+
+
+_bootstrap_observability()

@@ -33,6 +33,7 @@ async def create_task(
                 body.prompt,
                 start_url,
                 max_steps=body.max_steps,
+                task_id=entry.task_id,
             )
             task_store.update(entry.task_id, status="completed", result=result)
         except Exception as exc:  # noqa: BLE001

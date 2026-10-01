@@ -45,7 +45,8 @@ This repository is built **one YouTube chapter at a time**. Each chapter has its
 | 6 | `chapter/06-langgraph` | `docs/chapters/chapter-06-langgraph.md` |
 | 7 | `chapter/07-allowlist-and-domains` | `docs/chapters/chapter-07-allowlist-and-domains.md` |
 | 8 | `chapter/08-recommendation-item-output` | `docs/chapters/chapter-08-recommendation-item-output.md` |
-| 9 | `chapter/09-langsmith-monitoring` | `docs/chapters/chapter-09-langsmith-monitoring.md` (when started) |
-| 10+ | TBD | Created when each chapter starts |
+| 9 | `chapter/09-langsmith-monitoring` | `docs/chapters/chapter-09-langsmith-monitoring.md` |
+| 10 | `chapter/10-sse-stream` | `docs/chapters/chapter-10-sse-stream.md` (when started) |
+| 11+ | TBD | Created when each chapter starts |
 
 See `youtube_implementation_chapters.md` for the full list (Chapters 0–18).

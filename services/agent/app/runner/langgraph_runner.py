@@ -13,6 +13,7 @@ async def run_langgraph_task(
     prompt: str,
     start_url: str,
     max_steps: int | None = None,
+    task_id: str | None = None,
 ) -> RunSyncResponse:
     """Run compiled LangGraph inside one Playwright tab."""
     limit = max_steps if max_steps is not None else settings.agent_max_steps
@@ -36,8 +37,16 @@ async def run_langgraph_task(
         "sources_used": [],
     }
 
+    metadata: dict[str, str] = {}
+    if task_id:
+        metadata["task_id"] = task_id
+
     async with browser_manager.open_page(start_url) as page:
-        config = RunnableConfig(configurable={"page": page})
+        config = RunnableConfig(
+            configurable={"page": page},
+            run_name="autonomous-web-agent",
+            metadata=metadata,
+        )
         final_state = await graph.ainvoke(initial, config)
 
     return build_run_response(

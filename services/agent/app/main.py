@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import debug, tasks
 from app.browser.manager import BrowserManager
 from app.config import settings
+from app.observability.langsmith import tracing_status
 
 browser_manager = BrowserManager()
 
@@ -38,9 +39,14 @@ app.include_router(tasks.router)
 
 
 @app.get("/health")
-async def health() -> dict[str, str]:
+async def health() -> dict[str, str | bool | dict[str, str | bool]]:
     """Liveness check for the agent API."""
-    return {"status": "ok", "browser": "up" if browser_manager.is_running else "down"}
+    trace = tracing_status()
+    return {
+        "status": "ok",
+        "browser": "up" if browser_manager.is_running else "down",
+        "langsmith": trace,
+    }
 
 
 @app.get("/")

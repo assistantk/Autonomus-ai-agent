@@ -8,6 +8,7 @@ from app.schemas.debug import NavigateRequest, NavigateResponse
 from app.schemas.one_step import OneStepRequest, OneStepResponse
 from app.schemas.snapshot import PageSnapshotResponse
 from app.security.allowlist import assert_url_allowed, load_allowed_hosts
+from app.observability.langsmith import tracing_status
 from app.security.domain_router import suggest_start_url
 
 router = APIRouter(prefix="/debug", tags=["debug"])
@@ -122,3 +123,9 @@ async def debug_suggest_start_url(
         "start_url": hint.start_url,
         "matched_keywords": list(hint.keywords),
     }
+
+
+@router.get("/tracing")
+async def debug_tracing() -> dict:
+    """Chapter 9: LangSmith configuration summary (no secrets)."""
+    return tracing_status()
