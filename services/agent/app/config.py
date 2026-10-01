@@ -19,5 +19,8 @@ class Settings(BaseSettings):
     max_snapshot_refs: int = 80
     snapshot_output_dir: str = "data/snapshots"
 
+    groq_api_key: str = ""
+    groq_model: str = "llama-3.3-70b-versatile"
+
 
 settings = Settings()
