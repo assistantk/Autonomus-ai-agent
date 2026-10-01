@@ -54,6 +54,63 @@ async def _href_if_link(element) -> str | None:
     return href
 
 
+async def _scroll_element_into_view(element) -> None:
+    """Center element in viewport — fixes Playwright 'outside of the viewport' on long pages."""
+    await element.evaluate(
+        """(el) => {
+          el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+        }""",
+    )
+    await asyncio.sleep(0.2)
+
+
+async def _navigate_allowlisted(page: Page, url: str) -> None:
+    validate_url_allowed(url, settings.allowlist_path)
+    await page.goto(
+        url,
+        wait_until="domcontentloaded",
+        timeout=settings.navigation_timeout_ms,
+    )
+    _enforce_post_navigation(page)
+
+
+async def _perform_click(page: Page, element, *, pending_href: str | None) -> str:
+    """
+    Click ref target; for allowlisted links prefer direct navigation when click is flaky.
+    Returns detail string for the action log.
+    """
+    click_timeout = min(settings.navigation_timeout_ms, 15_000)
+    await _scroll_element_into_view(element)
+
+    if pending_href:
+        absolute = urljoin(page.url, pending_href)
+        if absolute.startswith("http"):
+            try:
+                validate_url_allowed(absolute, settings.allowlist_path)
+            except AllowlistViolationError as exc:
+                host = urlparse(absolute).hostname or absolute
+                msg = f"Click would open non-allowlisted host: {host}"
+                raise AllowlistViolationError(msg) from exc
+            await _navigate_allowlisted(page, absolute)
+            return "navigated_via_link"
+
+    try:
+        await element.click(timeout=click_timeout)
+        return "clicked"
+    except Exception:  # noqa: BLE001
+        await _scroll_element_into_view(element)
+        try:
+            await element.click(force=True, timeout=click_timeout)
+            return "clicked_forced"
+        except Exception:  # noqa: BLE001
+            if pending_href:
+                absolute = urljoin(page.url, pending_href)
+                if absolute.startswith("http"):
+                    await _navigate_allowlisted(page, absolute)
+                    return "navigated_via_link_fallback"
+            raise
+
+
 def _enforce_post_navigation(page: Page) -> None:
     assert_page_allowed(page.url, settings.allowlist_path)
 
@@ -66,13 +123,7 @@ async def execute_action(page: Page, action: AgentAction) -> dict[str, Any]:
         if not action.url:
             msg = "navigate requires url"
             raise ValueError(msg)
-        validate_url_allowed(action.url, settings.allowlist_path)
-        await page.goto(
-            action.url,
-            wait_until="domcontentloaded",
-            timeout=settings.navigation_timeout_ms,
-        )
-        _enforce_post_navigation(page)
+        await _navigate_allowlisted(page, action.url)
         return {"status": "ok", "detail": "navigated", "final_url": page.url}
 
     if action_type == ActionType.CLICK:
@@ -81,29 +132,21 @@ async def execute_action(page: Page, action: AgentAction) -> dict[str, Any]:
             raise ValueError(msg)
         element = await _resolve_element(page, action.ref)
         pending_href = await _href_if_link(element)
-        if pending_href:
-            absolute = urljoin(page.url, pending_href)
-            if absolute.startswith("http"):
-                try:
-                    validate_url_allowed(absolute, settings.allowlist_path)
-                except AllowlistViolationError as exc:
-                    host = urlparse(absolute).hostname or absolute
-                    msg = f"Click would open non-allowlisted host: {host}"
-                    raise AllowlistViolationError(msg) from exc
-        await element.click()
+        detail = await _perform_click(page, element, pending_href=pending_href)
         await page.wait_for_load_state("domcontentloaded", timeout=settings.navigation_timeout_ms)
         try:
             _enforce_post_navigation(page)
         except AllowlistViolationError as exc:
             msg = f"Click navigated to blocked URL: {page.url}"
             raise AllowlistViolationError(msg) from exc
-        return {"status": "ok", "detail": "clicked", "ref": action.ref, "final_url": page.url}
+        return {"status": "ok", "detail": detail, "ref": action.ref, "final_url": page.url}
 
     if action_type == ActionType.TYPE:
         if action.ref is None or not action.text:
             msg = "type requires ref and text"
             raise ValueError(msg)
         element = await _resolve_element(page, action.ref)
+        await _scroll_element_into_view(element)
         await element.fill(action.text)
         return {
             "status": "ok",
