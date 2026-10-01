@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from app.schemas.tasks import RunSyncResponse
+from app.tasks.event_bus import TaskEventBus
 
 
 @dataclass
@@ -20,13 +21,18 @@ class TaskStore:
 
     def __init__(self) -> None:
         self._tasks: dict[str, TaskEntry] = {}
+        self._event_buses: dict[str, TaskEventBus] = {}
         self._lock = asyncio.Lock()
 
     def create(self) -> TaskEntry:
         task_id = str(uuid.uuid4())
         entry = TaskEntry(task_id=task_id)
         self._tasks[task_id] = entry
+        self._event_buses[task_id] = TaskEventBus()
         return entry
+
+    def event_bus(self, task_id: str) -> TaskEventBus | None:
+        return self._event_buses.get(task_id)
 
     def get(self, task_id: str) -> TaskEntry | None:
         return self._tasks.get(task_id)

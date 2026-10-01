@@ -1,4 +1,5 @@
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
+from fastapi.responses import StreamingResponse
 
 from app.config import settings
 from app.runner.langgraph_runner import run_langgraph_task
@@ -6,6 +7,7 @@ from app.runner.simple_loop import run_simple_loop
 from app.schemas.async_task import CreateTaskRequest, CreateTaskResponse, TaskStatusResponse
 from app.schemas.tasks import RunSyncRequest, RunSyncResponse
 from app.security.allowlist import assert_url_allowed
+from app.streaming.sse import sse_stream
 from app.tasks.store import task_store
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -23,10 +25,15 @@ async def create_task(
     start_url = str(body.start_url)
     assert_url_allowed(start_url, settings.allowlist_path)
     entry = task_store.create()
+    bus = task_store.event_bus(entry.task_id)
     manager = request.app.state.browser_manager
+    if bus is not None:
+        await bus.publish("status", {"status": "queued", "task_id": entry.task_id})
 
     async def _work() -> None:
         task_store.update(entry.task_id, status="running")
+        if bus is not None:
+            await bus.publish("status", {"status": "running", "task_id": entry.task_id})
         try:
             result = await run_langgraph_task(
                 manager,
@@ -34,16 +41,60 @@ async def create_task(
                 start_url,
                 max_steps=body.max_steps,
                 task_id=entry.task_id,
+                event_bus=bus,
             )
             task_store.update(entry.task_id, status="completed", result=result)
+            if bus is not None:
+                await bus.publish(
+                    "result",
+                    {"result": result.model_dump(mode="json")},
+                )
+                await bus.publish("status", {"status": "completed", "task_id": entry.task_id})
         except Exception as exc:  # noqa: BLE001
             task_store.update(entry.task_id, status="failed", error=str(exc))
+            if bus is not None:
+                await bus.publish("error", {"message": str(exc)})
+                await bus.publish("status", {"status": "failed", "task_id": entry.task_id})
+        finally:
+            if bus is not None:
+                await bus.close()
 
     async def _locked_work() -> None:
         await task_store.run_locked(_work)
 
     background_tasks.add_task(_locked_work)
     return CreateTaskResponse(task_id=entry.task_id)
+
+
+@router.get("/{task_id}/stream")
+async def stream_task(task_id: str, request: Request) -> StreamingResponse:
+    """
+    Server-Sent Events for a task (Chapter 10).
+
+    Event types: status, thought, action, screenshot, result, error.
+    """
+    entry = task_store.get(task_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    bus = task_store.event_bus(task_id)
+    if bus is None:
+        raise HTTPException(status_code=404, detail="Task event stream not found")
+
+    async def event_generator():
+        async for block in sse_stream(bus.iter_events()):
+            if await request.is_disconnected():
+                break
+            yield block
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @router.get("/{task_id}", response_model=TaskStatusResponse)
