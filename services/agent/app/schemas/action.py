@@ -17,7 +17,10 @@ class ActionType(StrEnum):
 class AgentAction(BaseModel):
     """Single step the browser agent should take (LLM structured output)."""
 
-    thought: str = Field(description="Brief reasoning about the current page and goal.")
+    thought: str = Field(
+        default="",
+        description="Brief reasoning about the current page and goal (always provide at least one sentence).",
+    )
     action_type: ActionType = Field(description="Next action to perform.")
     ref: int | None = Field(
         default=None,
