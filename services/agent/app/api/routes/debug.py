@@ -58,6 +58,14 @@ async def debug_one_step(body: OneStepRequest, request: Request) -> OneStepRespo
                 proposed = await propose_next_action(body.prompt, snapshot["snapshot_text"])
             except RuntimeError as exc:
                 raise HTTPException(status_code=503, detail=str(exc)) from exc
+            except Exception as exc:  # noqa: BLE001 — Groq / LangChain errors
+                detail = str(exc)
+                if "model" in detail.lower() and "not" in detail.lower():
+                    detail = (
+                        f"{detail} — set GROQ_MODEL in .env (try openai/gpt-oss-20b) "
+                        "and restart the server."
+                    )
+                raise HTTPException(status_code=502, detail=detail) from exc
 
             execution: dict | None = None
             execution_error: str | None = None

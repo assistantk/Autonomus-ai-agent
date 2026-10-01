@@ -27,10 +27,13 @@ docs/               Workflow and chapter documentation
 ```bash
 cd services/agent
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate   # required on macOS (PEP 668)
 pip install -e .
+playwright install chromium
 uvicorn app.main:app --reload --port 8000
 ```
+
+If `pip` fails with **externally-managed-environment**, you skipped `source .venv/bin/activate` or Conda `(base)` is still active — see [services/agent/README.md](./services/agent/README.md#troubleshooting-externally-managed-environment).
 
 Check: `curl http://localhost:8000/health` → `{"status":"ok"}`
 

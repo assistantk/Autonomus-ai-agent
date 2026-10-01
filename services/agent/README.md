@@ -4,16 +4,38 @@ Python API for browser automation and the LangGraph agent (added in later chapte
 
 ## Setup
 
+**Do not run `pip install` on Homebrew/system Python** (macOS PEP 668). Always use the project virtualenv:
+
 ```bash
 cd services/agent
 python3 -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
+# prompt should show (.venv) — NOT only (base)
 pip install -e .
 playwright install chromium
 cp ../../.env.example .env   # add GROQ_API_KEY for Chapter 4+
 ```
 
+Or use the helper script (same steps):
+
+```bash
+cd services/agent
+bash scripts/setup.sh
+source .venv/bin/activate
+```
+
+### Troubleshooting: `externally-managed-environment`
+
+You ran `pip install` **without** activating `.venv`, or Conda `(base)` is still active.
+
+1. `conda deactivate` (repeat until `(base)` is gone, if you use Conda).
+2. `cd services/agent && source .venv/bin/activate`
+3. Confirm: `which pip` → must end with `services/agent/.venv/bin/pip`
+4. `pip install -e .`
+
 ## Run
+
+**With venv activated:**
 
 ```bash
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
@@ -33,6 +55,13 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
   ```bash
   curl -s "http://localhost:8000/debug/snapshot?url=https://en.wikipedia.org/wiki/Python&persist=true" \
     | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['element_count']); print(d['screenshot_path'])"
+  ```
+- Simple multi-step loop (Chapter 5):
+  ```bash
+  curl -s -X POST http://localhost:8000/tasks/run-sync \
+    -H "Content-Type: application/json" \
+    -d '{"prompt":"Go to Python programming language on Wikipedia","start_url":"https://en.wikipedia.org/wiki/Python","max_steps":7}' \
+    | python3 -m json.tool
   ```
 - One LLM step (requires `GROQ_API_KEY`):
   ```bash
