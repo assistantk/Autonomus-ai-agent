@@ -39,7 +39,8 @@ This repository is built **one YouTube chapter at a time**. Each chapter has its
 | 0 | (on `main`) | `docs/chapters/chapter-00-intro-and-roadmap.md` |
 | 1 | `chapter/01-monorepo-and-dev-environment` | `docs/chapters/chapter-01-monorepo-and-dev-environment.md` |
 | 2 | `chapter/02-fastapi-playwright-smoke` | `docs/chapters/chapter-02-fastapi-playwright-smoke.md` |
-| 3 | `chapter/03-page-observation` | `docs/chapters/chapter-03-page-observation.md` (when started) |
-| 4+ | TBD | Created when each chapter starts |
+| 3 | `chapter/03-page-observation` | `docs/chapters/chapter-03-page-observation.md` |
+| 4 | `chapter/04-action-schema-and-llm` | `docs/chapters/chapter-04-action-schema-and-llm.md` (when started) |
+| 5+ | TBD | Created when each chapter starts |
 
 See `youtube_implementation_chapters.md` for the full list (Chapters 0–18).

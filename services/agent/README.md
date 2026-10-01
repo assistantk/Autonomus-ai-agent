@@ -28,3 +28,8 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
     -H "Content-Type: application/json" \
     -d '{"url":"https://en.wikipedia.org/wiki/Python"}'
   ```
+- Page snapshot (observe):
+  ```bash
+  curl -s "http://localhost:8000/debug/snapshot?url=https://en.wikipedia.org/wiki/Python&persist=true" \
+    | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['element_count']); print(d['screenshot_path'])"
+  ```

@@ -34,5 +34,8 @@ test-results/
 # SQLite (later chapters)
 *.db
 
+# Agent snapshot artifacts (Chapter 3+)
+services/agent/data/
+
 # Logs
 *.log

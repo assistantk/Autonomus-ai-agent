@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     headless: bool = True
     navigation_timeout_ms: int = 30_000
     allowlist_path: str = str(DEFAULT_ALLOWLIST_PATH)
+    max_snapshot_refs: int = 80
+    snapshot_output_dir: str = "data/snapshots"
 
 
 settings = Settings()
