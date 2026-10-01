@@ -50,11 +50,42 @@ async def observe_node(state: AgentState, config: RunnableConfig) -> dict:
     }
 
 
+def _click_streak(steps: list, ref: int) -> int:
+    streak = 0
+    for record in reversed(steps):
+        action = record.proposed_action
+        if action.action_type == ActionType.CLICK and action.ref == ref:
+            streak += 1
+        else:
+            break
+    return streak
+
+
 async def act_node(state: AgentState) -> dict:
     goal = state["prompt"]
     if state.get("plan"):
         goal = f"Plan:\n{state['plan']}\n\nGoal:\n{goal}"
-    proposed = await propose_next_action(goal, state["snapshot_text"])
+    steps = list(state.get("steps") or [])
+    stuck_note = ""
+    if steps:
+        last = steps[-1]
+        if last.proposed_action.action_type == ActionType.CLICK and last.proposed_action.ref is not None:
+            ref = last.proposed_action.ref
+            if _click_streak(steps, ref) >= 2:
+                stuck_note = (
+                    f"\n\nSystem: You already clicked ref {ref} multiple times without progress. "
+                    "Use scroll, a different ref, navigate with a full https URL from an href, or done."
+                )
+    proposed = await propose_next_action(goal, state["snapshot_text"] + stuck_note)
+    if (
+        proposed.action_type == ActionType.CLICK
+        and proposed.ref is not None
+        and _click_streak(steps, proposed.ref) >= 2
+    ):
+        proposed = AgentAction(
+            thought="Repeating the same click did not help; scrolling to reveal more content.",
+            action_type=ActionType.SCROLL,
+        )
     return {"proposed_action": proposed.model_dump(mode="json")}
 
 

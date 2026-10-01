@@ -24,6 +24,9 @@ Rules:
 - Use "need_human" for CAPTCHA, login, or blocked steps.
 - Do not suggest cart, checkout, or payment actions.
 - Prefer the smallest safe step (one click or one field) per turn.
+- For Wikipedia / in-page section links (href starting with #), prefer scroll instead of click.
+- Never repeat the same ref click more than once; switch strategy or use done.
+- Use navigate with a full https URL from the snapshot when a link href is known.
 """
 
 # Keep snapshots bounded so Groq json_mode stays reliable on long Wikipedia pages.

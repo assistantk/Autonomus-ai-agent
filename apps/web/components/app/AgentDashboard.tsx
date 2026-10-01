@@ -41,7 +41,7 @@ export function AgentDashboard() {
   const [tools, setTools] = useState<WorkflowTool[]>(FALLBACK_WORKFLOWS);
   const [workflowId, setWorkflowId] = useState<string | null>("knowledge");
   const [prompt, setPrompt] = useState("");
-  const [maxSteps, setMaxSteps] = useState(10);
+  const [maxSteps, setMaxSteps] = useState(15);
 
   const {
     phase,

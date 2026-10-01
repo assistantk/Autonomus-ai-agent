@@ -49,9 +49,31 @@ async def _resolve_element(page: Page, ref: int) -> Any:
 
 async def _href_if_link(element) -> str | None:
     href = await element.get_attribute("href")
-    if not href or href.startswith("#") or href.lower().startswith("javascript:"):
+    if not href or href.lower().startswith("javascript:"):
         return None
     return href
+
+
+async def _scroll_to_fragment(page: Page, fragment: str) -> None:
+    """In-page #section links (Wikipedia Further reading, etc.)."""
+    frag = fragment.lstrip("#")
+    if not frag:
+        return
+    await page.evaluate(
+        """
+        ([id]) => {
+          const el =
+            document.getElementById(id) ||
+            document.querySelector(`[id="${id}"]`) ||
+            document.querySelector(`a[name="${id}"]`);
+          if (el) {
+            el.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
+          }
+        }
+        """,
+        [frag],
+    )
+    await asyncio.sleep(0.3)
 
 
 async def _scroll_element_into_view(element) -> None:
@@ -81,6 +103,10 @@ async def _perform_click(page: Page, element, *, pending_href: str | None) -> st
     """
     click_timeout = min(settings.navigation_timeout_ms, 15_000)
     await _scroll_element_into_view(element)
+
+    if pending_href and pending_href.startswith("#"):
+        await _scroll_to_fragment(page, pending_href)
+        return "scrolled_to_fragment"
 
     if pending_href:
         absolute = urljoin(page.url, pending_href)

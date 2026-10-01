@@ -65,12 +65,12 @@ export function useAgentRun() {
         if (status === "running") {
           setPhase("running");
         }
-        if (status === "completed") {
-          setPhase("completed");
-          closeStream();
-        }
         if (status === "failed") {
           setPhase("failed");
+          closeStream();
+        }
+        if (status === "completed") {
+          // Final phase comes from the result payload (done vs max_steps_reached).
           closeStream();
         }
       };
@@ -120,6 +120,22 @@ export function useAgentRun() {
         if (data.result) {
           setResult(data.result);
           setItems(data.result.items ?? []);
+          const runStatus = data.result.status;
+          if (runStatus === "done") {
+            setPhase("completed");
+          } else if (
+            runStatus === "max_steps_reached" ||
+            runStatus === "error" ||
+            runStatus === "need_human"
+          ) {
+            setRunError(
+              data.result.message ??
+                (runStatus === "max_steps_reached"
+                  ? "Agent stopped at the step limit without finishing."
+                  : `Run ended with status: ${runStatus}`),
+            );
+            setPhase("failed");
+          }
         }
       };
 

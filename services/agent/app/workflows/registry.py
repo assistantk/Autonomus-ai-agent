@@ -1,6 +1,7 @@
 """User-facing workflow tools — map intent to allowlisted start URLs (PRD §8)."""
 
 from dataclasses import dataclass
+from urllib.parse import quote_plus
 
 
 @dataclass(frozen=True)
@@ -24,7 +25,10 @@ WORKFLOW_TOOLS: tuple[WorkflowTool, ...] = (
         sources=("Wikipedia", "Britannica"),
         instructions=(
             "Research on knowledge sites. Prefer Wikipedia and Britannica. "
-            "Collect article or book titles with outbound links. Do not ask the user which site to use."
+            "Open the best matching article from search results. "
+            "For book lists use Further reading / Bibliography / External links sections. "
+            "If a section link uses #anchor, prefer action scroll once instead of repeating the same click. "
+            "When the page answers the question, use done. Collect titles with outbound https links."
         ),
     ),
     WorkflowTool(
@@ -107,6 +111,15 @@ def get_workflow_tool(workflow_id: str) -> WorkflowTool | None:
     return _BY_ID.get(workflow_id)
 
 
+def _knowledge_start_url(user_prompt: str) -> str:
+    """Wikipedia full-text search seeded from the user's question."""
+    query = user_prompt.strip()[:240] or "JavaScript programming language"
+    return (
+        "https://en.wikipedia.org/w/index.php?"
+        f"search={quote_plus(query)}&title=Special%3ASearch&fulltext=1"
+    )
+
+
 def resolve_workflow_run(workflow_id: str, user_prompt: str) -> tuple[str, str]:
     """
     Return (allowlisted start_url, agent prompt with workflow context).
@@ -118,10 +131,14 @@ def resolve_workflow_run(workflow_id: str, user_prompt: str) -> tuple[str, str]:
         msg = f"Unknown workflow: {workflow_id}"
         raise ValueError(msg)
 
+    start_url = tool.start_url
+    if tool.id == "knowledge":
+        start_url = _knowledge_start_url(user_prompt)
+
     enriched = (
         f"Workflow: {tool.label}\n"
         f"Curated sources for this run: {', '.join(tool.sources)}.\n"
         f"{tool.instructions}\n\n"
         f"User question:\n{user_prompt.strip()}"
     )
-    return tool.start_url, enriched
+    return start_url, enriched
