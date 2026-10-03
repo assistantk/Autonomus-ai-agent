@@ -23,6 +23,8 @@ export function statusLabel(status: string): string {
       return "Queued";
     case "cancelled":
       return "Stopped";
+    case "paused":
+      return "Needs you";
     default:
       return status;
   }

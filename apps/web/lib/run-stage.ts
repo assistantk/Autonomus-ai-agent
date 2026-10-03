@@ -74,6 +74,9 @@ export function deriveRunStage(
   if (phase === "cancelled") {
     return { label: copy.cancelled, progress: 100 };
   }
+  if (phase === "paused") {
+    return { label: copy.paused, progress: 100 };
+  }
 
   const status = latestStatus(timeline);
   if (status === "queued") {

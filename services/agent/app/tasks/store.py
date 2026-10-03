@@ -41,6 +41,13 @@ class TaskStore:
     def event_bus(self, task_id: str) -> TaskEventBus | None:
         return self._event_buses.get(task_id)
 
+    def ensure_event_bus(self, task_id: str) -> TaskEventBus:
+        """Fresh SSE bus for resume after a paused/completed run closed the prior bus."""
+        existing = self._event_buses.get(task_id)
+        if existing is None or existing.closed:
+            self._event_buses[task_id] = TaskEventBus()
+        return self._event_buses[task_id]
+
     def get(self, task_id: str) -> TaskEntry | None:
         entry = self._tasks.get(task_id)
         if entry is not None:
