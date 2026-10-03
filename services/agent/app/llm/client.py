@@ -21,6 +21,7 @@ Rules:
 - Output JSON only. Never call external tools or functions (no browser.open, etc.).
 - Use "click" or "type" with a valid ref from the snapshot when interacting with the page.
 - Use "navigate" only with a full https URL when a direct navigation is needed.
+- Never navigate to Wikipedia Special:Search if the snapshot URL is already a /wiki/ article.
 - Use "done" when the goal is already satisfied on the current page.
 - Use "need_human" for CAPTCHA, login, or blocked steps.
 - Do not suggest cart, checkout, or payment actions.

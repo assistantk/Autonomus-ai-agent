@@ -199,7 +199,7 @@ async def evaluate_node(state: AgentState) -> dict:
     if state.get("step_count", 0) >= state.get("max_steps", settings.agent_max_steps):
         return {
             "status": "max_steps_reached",
-            "message": f"Stopped after {state['step_count']} steps.",
+            "message": "Pulling links from the last page we opened.",
         }
     return {}
 

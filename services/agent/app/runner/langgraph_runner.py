@@ -105,10 +105,21 @@ async def run_langgraph_task(
             await event_bus.publish("error", {"message": update["last_error"]})
 
     async with browser_manager.open_page(start_url) as page:
-        await bootstrap_wikipedia(page)
+        bootstrapped = await bootstrap_wikipedia(page)
         if workflow_id == "knowledge":
             await reveal_reading_sections(page)
         await _publish_screenshot(page, force=True)
+
+        run_prompt = prompt
+        if bootstrapped:
+            run_prompt = (
+                f"{prompt}\n\n"
+                "System: Wikipedia search was already resolved — you are on an article page. "
+                "Do not navigate back to Special:Search. Use done when Further reading / "
+                "Bibliography links answer the question."
+            )
+        initial["prompt"] = run_prompt
+
         config = RunnableConfig(
             configurable={"page": page},
             run_name="autonomous-web-agent",

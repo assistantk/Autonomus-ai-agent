@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     agent_max_steps: int = 10
     agent_plan_with_llm: bool = False
     llm_structured_retries: int = 2
-    workflow_knowledge_max_steps: int = 6
+    workflow_knowledge_max_steps: int = 8
     sse_screenshot_min_interval_s: float = 1.5
 
     langsmith_tracing: bool = False
