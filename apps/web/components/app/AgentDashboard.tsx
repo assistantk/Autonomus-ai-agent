@@ -2,29 +2,23 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { AgentTimeline } from "@/components/app/AgentTimeline";
+import { LivePreview } from "@/components/app/LivePreview";
 import { ResultsList } from "@/components/app/ResultsList";
-import { ScreenshotPanel } from "@/components/app/ScreenshotPanel";
 import { WorkflowPicker } from "@/components/app/WorkflowPicker";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { fetchWorkflows } from "@/lib/agent-api";
 import { useAgentRun } from "@/hooks/useAgentRun";
+import { deriveRunStage } from "@/lib/run-stage";
+import { alerts, humanizeRunMessage, runPhase, workspace } from "@/lib/ui-copy";
 import { FALLBACK_WORKFLOWS, type WorkflowTool } from "@/lib/workflows";
 
 function phaseVariant(phase: string): "default" | "secondary" | "destructive" | "outline" {
-  if (phase === "running") {
+  if (phase === "running" || phase === "starting") {
     return "default";
   }
   if (phase === "completed") {
@@ -36,6 +30,21 @@ function phaseVariant(phase: string): "default" | "secondary" | "destructive" | 
   return "outline";
 }
 
+function phaseBadgeLabel(phase: string): string {
+  switch (phase) {
+    case "running":
+      return runPhase.running;
+    case "starting":
+      return runPhase.starting;
+    case "completed":
+      return runPhase.completed;
+    case "failed":
+      return runPhase.failed;
+    default:
+      return runPhase.idle;
+  }
+}
+
 export function AgentDashboard() {
   const [tools, setTools] = useState<WorkflowTool[]>(FALLBACK_WORKFLOWS);
   const [workflowId, setWorkflowId] = useState<string | null>("knowledge");
@@ -43,7 +52,6 @@ export function AgentDashboard() {
 
   const {
     phase,
-    taskId,
     timeline,
     screenshot,
     items,
@@ -53,6 +61,8 @@ export function AgentDashboard() {
     reset,
     stopWatching,
   } = useAgentRun();
+
+  const runStage = useMemo(() => deriveRunStage(phase, timeline), [phase, timeline]);
 
   const selectedTool = useMemo(
     () => tools.find((t) => t.id === workflowId) ?? null,
@@ -75,7 +85,7 @@ export function AgentDashboard() {
     if (selectedTool && !prompt.trim()) {
       setPrompt(selectedTool.example_prompt);
     }
-  }, [selectedTool?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- seed example once per tool
+  }, [selectedTool?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const isBusy = phase === "starting" || phase === "running";
 
@@ -87,142 +97,133 @@ export function AgentDashboard() {
     void startRun(prompt.trim(), workflowId);
   };
 
+  const showWarning = runError && phase === "completed";
+  const showFailure = runError && phase === "failed";
+  const friendlyError = runError
+    ? humanizeRunMessage(
+        runError,
+        showWarning ? alerts.partialDefault : alerts.failedDefault,
+      )
+    : null;
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 border-b pb-6 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex min-h-[calc(100vh-12rem)] flex-col gap-5 lg:gap-6">
+      <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-3xl tracking-tight">Research workspace</h1>
-          <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-            Pick what kind of task you are running, ask in plain language — the agent chooses
-            allowlisted sites for you.
+          <h1 className="font-display text-3xl tracking-tight">{workspace.title}</h1>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            {workspace.subtitle}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={phaseVariant(phase)} className="uppercase tracking-wide">
-            {phase}
-          </Badge>
-          {taskId && (
-            <Badge variant="outline" className="font-mono text-xs">
-              {taskId.slice(0, 8)}
-            </Badge>
-          )}
-        </div>
-      </div>
+        <Badge variant={phaseVariant(phase)} className="w-fit font-normal">
+          {phaseBadgeLabel(phase)}
+        </Badge>
+      </header>
 
-      <div className="grid gap-6 xl:grid-cols-12">
-        <div className="space-y-6 xl:col-span-5">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">1 · Choose a tool</CardTitle>
-              <CardDescription>
-                Each tool maps to curated sources (PRD allowlist). No URL typing required.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <WorkflowPicker
-                tools={tools}
-                value={workflowId}
-                onChange={setWorkflowId}
-                disabled={isBusy}
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">2 · Ask your question</CardTitle>
-              <CardDescription>
-                {selectedTool
-                  ? `We start on ${selectedTool.sources[0]} and may use ${selectedTool.sources.slice(1).join(" or ") || "related sites"}.`
-                  : "Select a tool first."}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form
-                onSubmit={onSubmit}
-                autoComplete="off"
-                className="space-y-4"
-                data-1p-ignore
-                data-lpignore="true"
-              >
-                <div className="space-y-2">
-                  <Label htmlFor="agent-prompt">Your question</Label>
-                  <Textarea
-                    id="agent-prompt"
-                    name="agent-question"
-                    rows={5}
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    autoComplete="off"
-                    data-1p-ignore
-                    placeholder="Describe what you want to find…"
-                    className="min-h-[140px] resize-y text-base"
-                    disabled={!workflowId || isBusy}
-                  />
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button type="submit" disabled={!workflowId || isBusy || !prompt.trim()} size="lg">
-                    {isBusy ? "Running…" : "Run research"}
-                  </Button>
-                  {isBusy && (
-                    <Button type="button" variant="outline" onClick={stopWatching}>
-                      Stop stream
-                    </Button>
-                  )}
-                  {(phase === "completed" || phase === "failed") && (
-                    <Button type="button" variant="ghost" onClick={reset}>
-                      New run
-                    </Button>
-                  )}
-                </div>
-              </form>
-              {runError && (
-                <Alert variant="destructive" className="mt-4">
-                  <AlertTitle>Run failed</AlertTitle>
-                  <AlertDescription className="break-words">{runError}</AlertDescription>
-                </Alert>
+      <section className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+        <form
+          onSubmit={onSubmit}
+          autoComplete="off"
+          className="space-y-3"
+          data-1p-ignore
+          data-lpignore="true"
+        >
+          <Label htmlFor="agent-prompt" className="text-sm font-medium">
+            {workspace.questionLabel}
+          </Label>
+          <Textarea
+            id="agent-prompt"
+            name="agent-question"
+            rows={3}
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            autoComplete="off"
+            data-1p-ignore
+            placeholder={workspace.questionPlaceholder}
+            className="min-h-[88px] resize-none text-base"
+            disabled={!workflowId || isBusy}
+          />
+          <div className="flex flex-col gap-3 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:justify-between">
+            {selectedTool ? (
+              <p className="text-xs text-muted-foreground">
+                {workspace.sourcesPrefix}{" "}
+                <span className="text-foreground">{selectedTool.sources.join(", ")}</span>
+              </p>
+            ) : (
+              <span className="hidden sm:block" />
+            )}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+              {(phase === "completed" || phase === "failed") && (
+                <Button type="button" variant="outline" size="default" onClick={reset}>
+                  {workspace.newRun}
+                </Button>
               )}
-            </CardContent>
-          </Card>
-        </div>
+              {isBusy && (
+                <Button type="button" variant="outline" size="default" onClick={stopWatching}>
+                  {workspace.stopWatching}
+                </Button>
+              )}
+              <Button
+                type="submit"
+                disabled={!workflowId || isBusy || !prompt.trim()}
+                size="default"
+                className="w-full sm:w-auto sm:min-w-[9.5rem]"
+              >
+                {isBusy ? workspace.runningButton : workspace.runButton}
+              </Button>
+            </div>
+          </div>
+        </form>
+      </section>
 
-        <div className="space-y-6 xl:col-span-7">
-          <Card className="overflow-hidden">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Live browser</CardTitle>
-              <CardDescription>Updates as the agent navigates</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ScreenshotPanel frame={screenshot} />
-            </CardContent>
-          </Card>
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
+        <aside className="w-full shrink-0 lg:w-60 xl:w-64">
+          <div className="flex h-full min-h-[320px] flex-col rounded-xl border bg-card shadow-sm lg:min-h-[380px]">
+            <div className="border-b px-3 py-2.5">
+              <h2 className="text-sm font-semibold">{workspace.toolsTitle}</h2>
+              <p className="text-xs text-muted-foreground">{workspace.toolsHint}</p>
+            </div>
+            <ScrollArea className="flex-1">
+              <div className="p-2">
+                <WorkflowPicker
+                  tools={tools}
+                  value={workflowId}
+                  onChange={setWorkflowId}
+                  disabled={isBusy}
+                  layout="sidebar"
+                />
+              </div>
+            </ScrollArea>
+          </div>
+        </aside>
 
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Agent trace</CardTitle>
-              <CardDescription>Thoughts, actions, and status</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <AgentTimeline entries={timeline} />
-            </CardContent>
-          </Card>
+        <LivePreview frame={screenshot} stage={runStage} phase={phase} size="compact" />
+      </div>
 
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Links for you</CardTitle>
-              <CardDescription>Open in your browser — we never checkout</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ResultsList items={items} result={result} />
-            </CardContent>
-          </Card>
+      <div className="space-y-4">
+        {showWarning && friendlyError && (
+          <Alert>
+            <AlertTitle>{alerts.partialTitle}</AlertTitle>
+            <AlertDescription className="break-words">{friendlyError}</AlertDescription>
+          </Alert>
+        )}
+        {showFailure && friendlyError && (
+          <Alert variant="destructive">
+            <AlertTitle>{alerts.failedTitle}</AlertTitle>
+            <AlertDescription className="break-words">{friendlyError}</AlertDescription>
+          </Alert>
+        )}
+
+        <div className="rounded-xl border bg-card p-4 shadow-sm sm:p-6">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold tracking-tight">{workspace.resultsTitle}</h2>
+            <p className="text-sm leading-relaxed text-muted-foreground">{workspace.resultsHint}</p>
+          </div>
+          <ResultsList items={items} result={result} />
         </div>
       </div>
 
-      <Separator />
-      <p className="text-center text-xs text-muted-foreground">
-        Recommendations + outbound links only · Allowlisted hosts · Human-in-the-loop for CAPTCHA
-      </p>
+      <p className="pb-2 text-center text-xs text-muted-foreground">{workspace.footer}</p>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { humanizeRunMessage, resultMessages, workspace } from "@/lib/ui-copy";
 import type { RecommendationItem, RunResult } from "@/lib/agent-types";
 
 type ResultsListProps = {
@@ -14,26 +15,34 @@ type ResultsListProps = {
   result: RunResult | null;
 };
 
+function resultSummary(result: RunResult): string | null {
+  if (result.message) {
+    return humanizeRunMessage(result.message, resultMessages.done);
+  }
+  if (result.status === "done") {
+    return resultMessages.done;
+  }
+  if (result.status === "need_human") {
+    return resultMessages.needHuman;
+  }
+  return null;
+}
+
 export function ResultsList({ items, result }: ResultsListProps) {
   if (!result && items.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed bg-muted/40 px-4 py-8 text-center text-sm text-muted-foreground">
-        Recommendation links show up when the agent finishes successfully.
+      <p className="rounded-lg border border-dashed bg-muted/20 px-4 py-10 text-center text-sm leading-relaxed text-muted-foreground">
+        {workspace.resultsEmpty}
       </p>
     );
   }
 
+  const summary = result ? resultSummary(result) : null;
+
   return (
     <div className="space-y-4">
-      {result && (
-        <p className="text-sm text-muted-foreground">
-          {result.message ??
-            (result.status === "done"
-              ? "Run finished successfully."
-              : result.status === "need_human"
-                ? "This step needs your help in the browser (e.g. sign-in or CAPTCHA)."
-                : null)}
-        </p>
+      {summary && (
+        <p className="text-sm leading-relaxed text-muted-foreground">{summary}</p>
       )}
       <ul className="grid gap-3 sm:grid-cols-2">
         {items.map((item) => (
@@ -56,7 +65,7 @@ export function ResultsList({ items, result }: ResultsListProps) {
                 <CardContent className="pt-0 text-xs text-muted-foreground">
                   {item.price && <span>{item.price}</span>}
                   {item.price && item.source_site && " · "}
-                  {item.source_site && <span className="font-mono">{item.source_site}</span>}
+                  {item.source_site && <span>{item.source_site}</span>}
                 </CardContent>
               )}
             </Card>

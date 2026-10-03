@@ -12,6 +12,7 @@ import type {
   TimelineEntry,
 } from "@/lib/agent-types";
 import { SSE_EVENT_TYPES } from "@/lib/agent-types";
+import { alerts, humanizeRunMessage } from "@/lib/ui-copy";
 
 let entryCounter = 0;
 function nextId(): string {
@@ -127,19 +128,20 @@ export function useAgentRun() {
             if ((data.result.items?.length ?? 0) > 0) {
               setPhase("completed");
               setRunError(
-                data.result.message ??
-                  "We saved partial links from the last page before stopping.",
+                humanizeRunMessage(data.result.message, alerts.partialDefault),
               );
             } else {
               setRunError(
-                data.result.message ??
-                  "The run stopped before finding useful links. Try a shorter or more specific question.",
+                humanizeRunMessage(data.result.message, alerts.failedDefault),
               );
               setPhase("failed");
             }
           } else if (runStatus === "error" || runStatus === "need_human") {
             setRunError(
-              data.result.message ?? `Run ended with status: ${runStatus}`,
+              humanizeRunMessage(
+                data.result.message,
+                runStatus === "need_human" ? alerts.needHuman : alerts.failedDefault,
+              ),
             );
             setPhase("failed");
           }
@@ -148,7 +150,7 @@ export function useAgentRun() {
 
       const onError = (event: MessageEvent) => {
         const data = JSON.parse(event.data) as { message?: string };
-        const message = data.message ?? "Unknown error";
+        const message = humanizeRunMessage(data.message, alerts.unknownError);
         setRunError(message);
         appendTimeline({ id: nextId(), kind: "error", message, at: Date.now() });
       };
@@ -188,8 +190,8 @@ export function useAgentRun() {
         connectStream(created.task_id);
         setPhase("running");
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        setRunError(message);
+        const raw = err instanceof Error ? err.message : String(err);
+        setRunError(humanizeRunMessage(raw, alerts.networkError));
         setPhase("failed");
       }
     },

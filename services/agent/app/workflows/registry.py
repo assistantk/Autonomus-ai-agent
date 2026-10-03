@@ -108,13 +108,27 @@ def get_workflow_tool(workflow_id: str) -> WorkflowTool | None:
     return _BY_ID.get(workflow_id)
 
 
+def _search_query(user_prompt: str, *, default: str) -> str:
+    return user_prompt.strip()[:240] or default
+
+
 def _knowledge_start_url(user_prompt: str) -> str:
     """Wikipedia full-text search seeded from the user's question."""
-    query = user_prompt.strip()[:240] or "JavaScript programming language"
+    query = _search_query(user_prompt, default="JavaScript programming language")
     return (
         "https://en.wikipedia.org/w/index.php?"
         f"search={quote_plus(query)}&title=Special%3ASearch&fulltext=1"
     )
+
+
+def _amazon_search_url(user_prompt: str) -> str:
+    query = _search_query(user_prompt, default="products")
+    return f"https://www.amazon.com/s?k={quote_plus(query)}"
+
+
+def _bestbuy_search_url(user_prompt: str) -> str:
+    query = _search_query(user_prompt, default="laptops")
+    return f"https://www.bestbuy.com/site/searchpage.jsp?st={quote_plus(query)}"
 
 
 def resolve_workflow_run(workflow_id: str, user_prompt: str) -> tuple[str, str]:
@@ -131,6 +145,10 @@ def resolve_workflow_run(workflow_id: str, user_prompt: str) -> tuple[str, str]:
     start_url = tool.start_url
     if tool.id == "knowledge":
         start_url = _knowledge_start_url(user_prompt)
+    elif tool.id == "marketplace":
+        start_url = _amazon_search_url(user_prompt)
+    elif tool.id == "electronics":
+        start_url = _bestbuy_search_url(user_prompt)
 
     enriched = (
         f"Workflow: {tool.label}\n"

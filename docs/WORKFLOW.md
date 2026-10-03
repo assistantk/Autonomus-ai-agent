@@ -20,6 +20,7 @@ This repository is built **one YouTube chapter at a time**. Each chapter has its
 | `ai_browser_agent_specification.md` | Product and architecture (PRD). |
 | `youtube_implementation_chapters.md` | Chapter index, timing, demo checkpoints. |
 | `docs/chapters/chapter-NN-*.md` | **Per-chapter build order**, file-by-file explanations, and recording notes. |
+| `docs/test-prompts.md` | **QA prompts** — two test questions per workflow tool for `/app`. |
 
 - All documentation is **English only**.
 - Do **not** merge chapter docs into a single file; keep one `.md` per chapter permanently.

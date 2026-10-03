@@ -32,11 +32,20 @@ type WorkflowPickerProps = {
   value: string | null;
   onChange: (id: string) => void;
   disabled?: boolean;
+  layout?: "grid" | "sidebar";
 };
 
-export function WorkflowPicker({ tools, value, onChange, disabled }: WorkflowPickerProps) {
+export function WorkflowPicker({
+  tools,
+  value,
+  onChange,
+  disabled,
+  layout = "grid",
+}: WorkflowPickerProps) {
+  const sidebar = layout === "sidebar";
+
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className={cn("gap-2", sidebar ? "flex flex-col" : "grid gap-3 sm:grid-cols-2")}>
       {tools.map((tool) => {
         const Icon = ICONS[tool.id] ?? Sparkles;
         const selected = value === tool.id;
@@ -47,34 +56,45 @@ export function WorkflowPicker({ tools, value, onChange, disabled }: WorkflowPic
             disabled={disabled}
             onClick={() => onChange(tool.id)}
             className={cn(
-              "rounded-xl border bg-card p-4 text-left transition-all",
-              "hover:border-primary/40 hover:shadow-sm",
+              "rounded-lg border bg-card text-left transition-all",
+              sidebar ? "w-full p-3" : "rounded-xl p-4",
+              "hover:border-primary/40 hover:bg-accent/30",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              selected && "border-primary ring-2 ring-primary/20 shadow-md",
+              selected && "border-primary bg-primary/5 shadow-sm ring-1 ring-primary/25",
               disabled && "pointer-events-none opacity-60",
             )}
           >
-            <div className="flex items-start gap-3">
+            <div className="flex items-center gap-3">
               <span
                 className={cn(
-                  "flex size-10 shrink-0 items-center justify-center rounded-lg",
+                  "flex shrink-0 items-center justify-center rounded-md",
+                  sidebar ? "size-9" : "size-10 rounded-lg",
                   selected ? "bg-primary text-primary-foreground" : "bg-muted text-foreground",
                 )}
               >
-                <Icon className="size-5" aria-hidden />
+                <Icon className={sidebar ? "size-4" : "size-5"} aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold leading-tight">{tool.label}</span>
-                <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
-                  {tool.description}
-                </span>
-                <span className="mt-2 flex flex-wrap gap-1">
-                  {tool.sources.map((s) => (
-                    <Badge key={s} variant="secondary" className="text-[10px] font-normal">
-                      {s}
-                    </Badge>
-                  ))}
-                </span>
+                <span className="block text-sm font-semibold leading-tight">{tool.label}</span>
+                {!sidebar && (
+                  <>
+                    <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+                      {tool.description}
+                    </span>
+                    <span className="mt-2 flex flex-wrap gap-1">
+                      {tool.sources.map((s) => (
+                        <Badge key={s} variant="secondary" className="text-[10px] font-normal">
+                          {s}
+                        </Badge>
+                      ))}
+                    </span>
+                  </>
+                )}
+                {sidebar && (
+                  <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                    {tool.sources.slice(0, 2).join(" · ")}
+                  </span>
+                )}
               </span>
             </div>
           </button>

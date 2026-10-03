@@ -3,6 +3,7 @@ from typing import Any
 
 from playwright.async_api import Page
 
+from app.browser.page_utils import retry_page_evaluate, wait_for_page_stable
 from app.browser.snapshot_refs import EXTRACT_INTERACTABLES_JS
 
 
@@ -31,7 +32,7 @@ def format_snapshot_text(title: str, url: str, elements: list[dict[str, Any]]) -
 
 async def capture_interactables(page: Page, max_refs: int) -> list[dict[str, Any]]:
     """Return up to max_refs visible interactable elements with numeric refs."""
-    raw = await page.evaluate(EXTRACT_INTERACTABLES_JS, max_refs)
+    raw = await retry_page_evaluate(page, EXTRACT_INTERACTABLES_JS, max_refs)
     if not isinstance(raw, list):
         return []
     return raw
@@ -46,6 +47,7 @@ async def capture_screenshot_base64(page: Page) -> tuple[str, str]:
 
 async def build_page_observation(page: Page, max_refs: int) -> dict[str, Any]:
     """Text observation for the agent loop (no screenshot — saves time and UI flicker)."""
+    await wait_for_page_stable(page)
     title = await page.title()
     url = page.url
     elements = await capture_interactables(page, max_refs)

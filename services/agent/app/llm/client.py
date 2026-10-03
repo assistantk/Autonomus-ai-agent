@@ -20,6 +20,7 @@ Output JSON with these fields:
 Rules:
 - Output JSON only. Never call external tools or functions (no browser.open, etc.).
 - Use "click" or "type" with a valid ref from the snapshot when interacting with the page.
+- Use "type" ONLY on refs listed as input or textarea (with type=search/text). Never type into links or buttons.
 - Use "navigate" only with a full https URL when a direct navigation is needed.
 - Never navigate to Wikipedia Special:Search if the snapshot URL is already a /wiki/ article.
 - Use "done" when the goal is already satisfied on the current page.

@@ -3,6 +3,7 @@ from langchain_core.runnables import RunnableConfig
 from playwright.async_api import Page
 
 from app.browser.executor import execute_action
+from app.browser.page_utils import is_navigation_context_error, wait_for_page_stable
 from app.config import settings
 from app.llm.client import _chat_model, propose_next_action
 from app.observe.page_snapshot import build_page_observation
@@ -130,13 +131,30 @@ async def execute_node(state: AgentState, config: RunnableConfig) -> dict:
     step_index = state.get("step_count", 0) + 1
     execution: dict | None = None
     execution_error: str | None = None
-    snapshot = await build_page_observation(page, settings.max_snapshot_refs)
     try:
         execution = await execute_action(page, action)
-        snapshot = await build_page_observation(page, settings.max_snapshot_refs)
     except (ValueError, Exception) as exc:  # noqa: BLE001
         execution_error = str(exc)
-        snapshot = await build_page_observation(page, settings.max_snapshot_refs)
+        if is_navigation_context_error(exc):
+            execution_error = None
+            execution = {"status": "ok", "detail": "recovered_after_navigation"}
+
+    for attempt in range(3):
+        try:
+            snapshot = await build_page_observation(page, settings.max_snapshot_refs)
+            break
+        except Exception as obs_exc:  # noqa: BLE001
+            if is_navigation_context_error(obs_exc) and attempt < 2:
+                await wait_for_page_stable(page)
+                continue
+            if execution_error is None:
+                execution_error = str(obs_exc)
+            snapshot = {
+                "title": "",
+                "final_url": page.url,
+                "snapshot_text": "",
+            }
+            break
 
     record = StepRecord(
         step=step_index,

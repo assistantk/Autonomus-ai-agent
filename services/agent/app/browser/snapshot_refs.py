@@ -42,7 +42,32 @@ EXTRACT_INTERACTABLES_JS = """
     return true;
   });
 
-  return visible.slice(0, maxRefs).map((el, index) => {
+  const isSearchField = (el) => {
+    const tag = el.tagName.toLowerCase();
+    if (tag !== 'input' && tag !== 'textarea') return false;
+    const type = (el.getAttribute('type') || 'text').toLowerCase();
+    const id = (el.id || '').toLowerCase();
+    const name = (el.getAttribute('name') || '').toLowerCase();
+    const placeholder = (el.getAttribute('placeholder') || '').toLowerCase();
+    return (
+      type === 'search' ||
+      type === 'text' ||
+      id.includes('search') ||
+      name.includes('keyword') ||
+      name.includes('search') ||
+      placeholder.includes('search')
+    );
+  };
+
+  const searchFields = visible.filter(isSearchField);
+  const otherInputs = visible.filter(
+    (el) => !searchFields.includes(el) &&
+      (el.tagName.toLowerCase() === 'input' || el.tagName.toLowerCase() === 'textarea'),
+  );
+  const rest = visible.filter((el) => !searchFields.includes(el) && !otherInputs.includes(el));
+  const ordered = [...searchFields, ...otherInputs, ...rest];
+
+  return ordered.slice(0, maxRefs).map((el, index) => {
     const tag = el.tagName.toLowerCase();
     const text = (el.innerText || el.getAttribute('aria-label') ||
       el.getAttribute('placeholder') || el.getAttribute('name') || '').trim();
@@ -103,6 +128,31 @@ RESOLVE_REF_ELEMENT_JS = """
     return true;
   });
 
-  return visible.slice(0, maxRefs)[ref - 1] || null;
+  const isSearchField = (el) => {
+    const tag = el.tagName.toLowerCase();
+    if (tag !== 'input' && tag !== 'textarea') return false;
+    const type = (el.getAttribute('type') || 'text').toLowerCase();
+    const id = (el.id || '').toLowerCase();
+    const name = (el.getAttribute('name') || '').toLowerCase();
+    const placeholder = (el.getAttribute('placeholder') || '').toLowerCase();
+    return (
+      type === 'search' ||
+      type === 'text' ||
+      id.includes('search') ||
+      name.includes('keyword') ||
+      name.includes('search') ||
+      placeholder.includes('search')
+    );
+  };
+
+  const searchFields = visible.filter(isSearchField);
+  const otherInputs = visible.filter(
+    (el) => !searchFields.includes(el) &&
+      (el.tagName.toLowerCase() === 'input' || el.tagName.toLowerCase() === 'textarea'),
+  );
+  const rest = visible.filter((el) => !searchFields.includes(el) && !otherInputs.includes(el));
+  const ordered = [...searchFields, ...otherInputs, ...rest];
+
+  return ordered.slice(0, maxRefs)[ref - 1] || null;
 }
 """
