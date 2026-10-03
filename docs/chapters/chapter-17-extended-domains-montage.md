@@ -52,4 +52,4 @@ Alternates and smoke tests: `docs/test-prompts.md` (Travel / Entertainment / Rev
 
 ## Next chapter
 
-**Chapter 18 — Wrap-up and ship** — final README, `.env.example`, limitations, 2-minute demo script.
+**Chapter 18 — Wrap-up and ship** — see `docs/chapters/chapter-18-wrap-up-ship.md`.
