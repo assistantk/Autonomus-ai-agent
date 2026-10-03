@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { ExportResults } from "@/components/app/ExportResults";
 import { ResultsList } from "@/components/app/ResultsList";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -131,10 +132,15 @@ export function TaskHistory() {
                         <p className="text-sm text-muted-foreground">Loading details…</p>
                       )}
                       {!detailLoading && detail && detail.task_id === task.task_id && (
-                        <ResultsList
-                          items={detail.result?.items ?? []}
-                          result={detail.result}
-                        />
+                        <div className="space-y-3">
+                          {(detail.result?.items?.length ?? 0) > 0 && (
+                            <ExportResults taskId={task.task_id} />
+                          )}
+                          <ResultsList
+                            items={detail.result?.items ?? []}
+                            result={detail.result}
+                          />
+                        </div>
                       )}
                     </div>
                   )}

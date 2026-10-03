@@ -58,3 +58,8 @@ class TaskListResponse(BaseModel):
 class CancelTaskResponse(BaseModel):
     task_id: str
     status: str = "cancelling"
+
+
+class ResumeTaskResponse(BaseModel):
+    task_id: str
+    status: str = "running"

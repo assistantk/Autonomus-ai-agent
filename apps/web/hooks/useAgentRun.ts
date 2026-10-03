@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 
-import { cancelTask, createTask, taskStreamUrl } from "@/lib/agent-api";
+import { cancelTask, createTask, resumeTask, taskStreamUrl } from "@/lib/agent-api";
 import type {
   AgentAction,
   RecommendationItem,
@@ -70,11 +70,14 @@ export function useAgentRun() {
           setPhase("failed");
           closeStream();
         }
-        if (status === "completed" || status === "cancelled") {
+        if (status === "completed" || status === "cancelled" || status === "paused") {
           closeStream();
         }
         if (status === "cancelled") {
           setPhase("cancelled");
+        }
+        if (status === "paused") {
+          setPhase("paused");
         }
       };
 
@@ -143,13 +146,11 @@ export function useAgentRun() {
               humanizeRunMessage(data.result.message, alerts.stoppedDefault),
             );
             setPhase("cancelled");
-          } else if (runStatus === "error" || runStatus === "need_human") {
-            setRunError(
-              humanizeRunMessage(
-                data.result.message,
-                runStatus === "need_human" ? alerts.needHuman : alerts.failedDefault,
-              ),
-            );
+          } else if (runStatus === "need_human") {
+            setRunError(humanizeRunMessage(data.result.message, alerts.needHuman));
+            setPhase("paused");
+          } else if (runStatus === "error") {
+            setRunError(humanizeRunMessage(data.result.message, alerts.failedDefault));
             setPhase("failed");
           }
         }
@@ -207,6 +208,22 @@ export function useAgentRun() {
 
   const [stopping, setStopping] = useState(false);
 
+  const resumeRun = useCallback(async () => {
+    if (!taskId) {
+      return;
+    }
+    setRunError(null);
+    setPhase("running");
+    try {
+      await resumeTask(taskId);
+      connectStream(taskId);
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : String(err);
+      setRunError(humanizeRunMessage(raw, alerts.networkError));
+      setPhase("paused");
+    }
+  }, [connectStream, taskId]);
+
   const stopRun = useCallback(async () => {
     if (!taskId || stopping) {
       return;
@@ -234,6 +251,7 @@ export function useAgentRun() {
     startRun,
     reset,
     stopRun,
+    resumeRun,
     stopping,
     sseEventTypes: SSE_EVENT_TYPES,
   };

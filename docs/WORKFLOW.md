@@ -51,6 +51,7 @@ This repository is built **one YouTube chapter at a time**. Each chapter has its
 | 11 | `chapter/11-marketing-landing` | `docs/chapters/chapter-11-marketing-landing.md` |
 | 12 | `chapter/12-agent-dashboard` | `docs/chapters/chapter-12-agent-dashboard.md` |
 | 13 | `chapter/13-history-sqlite` | `docs/chapters/chapter-13-history-sqlite.md` |
-| 14+ | TBD | Created when each chapter starts |
+| 14 | `chapter/14-artifacts-hitl` | `docs/chapters/chapter-14-artifacts-hitl.md` |
+| 15+ | TBD | Created when each chapter starts |
 
 See `youtube_implementation_chapters.md` for the full list (Chapters 0–18).

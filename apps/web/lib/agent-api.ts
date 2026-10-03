@@ -39,6 +39,19 @@ export function taskStreamUrl(taskId: string): string {
   return `${getAgentBaseUrl()}/tasks/${taskId}/stream`;
 }
 
+export function taskExportUrl(taskId: string, format: "json" | "csv" | "markdown"): string {
+  return `${getAgentBaseUrl()}/tasks/${taskId}/export?format=${format}`;
+}
+
+export async function resumeTask(taskId: string): Promise<{ task_id: string; status: string }> {
+  const res = await fetch(`${getAgentBaseUrl()}/tasks/${taskId}/resume`, { method: "POST" });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `Failed to resume task (${res.status})`);
+  }
+  return res.json() as Promise<{ task_id: string; status: string }>;
+}
+
 export async function fetchTaskList(limit = 50): Promise<TaskListResponse> {
   const res = await fetch(`${getAgentBaseUrl()}/tasks?limit=${limit}`, { cache: "no-store" });
   if (!res.ok) {

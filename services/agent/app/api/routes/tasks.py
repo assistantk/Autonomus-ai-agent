@@ -1,6 +1,9 @@
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from typing import Literal
 
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request
+from fastapi.responses import Response, StreamingResponse
+
+from app.artifacts.export import export_csv, export_json, export_markdown
 from app.config import settings
 from app.runner.langgraph_runner import run_langgraph_task
 from app.workflows.registry import resolve_workflow_run
@@ -8,17 +11,72 @@ from app.runner.simple_loop import run_simple_loop
 from app.schemas.async_task import (
     CreateTaskRequest,
     CreateTaskResponse,
+    ResumeTaskResponse,
     TaskListResponse,
     TaskStatusResponse,
     TaskSummary,
 )
+from app.tasks.models import TaskEntry
 from app.schemas.tasks import RunSyncRequest, RunSyncResponse
 from app.security.allowlist import assert_url_allowed
 from app.streaming.sse import sse_stream
+from app.tasks.event_bus import TaskEventBus
 from app.tasks.run_control import run_control
 from app.tasks.store import task_store
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
+
+
+async def _run_agent_job(
+    *,
+    entry: TaskEntry,
+    manager,
+    agent_prompt: str,
+    start_url: str,
+    workflow_id: str | None,
+    bus: TaskEventBus | None,
+) -> None:
+    if run_control.is_cancelled(entry.task_id):
+        task_store.update(entry.task_id, status="cancelled", error="Search stopped.")
+        if bus is not None:
+            await bus.publish("status", {"status": "cancelled", "task_id": entry.task_id})
+        return
+    task_store.update(entry.task_id, status="running")
+    if bus is not None:
+        await bus.publish("status", {"status": "running", "task_id": entry.task_id})
+    try:
+        result = await run_langgraph_task(
+            manager,
+            agent_prompt,
+            start_url,
+            workflow_id=workflow_id,
+            task_id=entry.task_id,
+            event_bus=bus,
+        )
+        if result.status == "cancelled":
+            task_store.update(entry.task_id, status="cancelled", result=result, error=None)
+            if bus is not None:
+                await bus.publish("result", {"result": result.model_dump(mode="json")})
+                await bus.publish("status", {"status": "cancelled", "task_id": entry.task_id})
+        elif result.status == "need_human":
+            task_store.update(entry.task_id, status="paused", result=result, error=None)
+            if bus is not None:
+                await bus.publish("result", {"result": result.model_dump(mode="json")})
+                await bus.publish("status", {"status": "paused", "task_id": entry.task_id})
+        else:
+            task_store.update(entry.task_id, status="completed", result=result)
+            if bus is not None:
+                await bus.publish("result", {"result": result.model_dump(mode="json")})
+                await bus.publish("status", {"status": "completed", "task_id": entry.task_id})
+    except Exception as exc:  # noqa: BLE001
+        task_store.update(entry.task_id, status="failed", error=str(exc))
+        if bus is not None:
+            await bus.publish("error", {"message": str(exc)})
+            await bus.publish("status", {"status": "failed", "task_id": entry.task_id})
+    finally:
+        run_control.clear(entry.task_id)
+        if bus is not None:
+            await bus.close()
 
 
 @router.post("", response_model=CreateTaskResponse, status_code=202)
@@ -51,51 +109,17 @@ async def create_task(
     if bus is not None:
         await bus.publish("status", {"status": "queued", "task_id": entry.task_id})
 
-    async def _work() -> None:
-        if run_control.is_cancelled(entry.task_id):
-            task_store.update(entry.task_id, status="cancelled", error="Search stopped.")
-            if bus is not None:
-                await bus.publish("status", {"status": "cancelled", "task_id": entry.task_id})
-            return
-        task_store.update(entry.task_id, status="running")
-        if bus is not None:
-            await bus.publish("status", {"status": "running", "task_id": entry.task_id})
-        try:
-            result = await run_langgraph_task(
-                manager,
-                agent_prompt,
-                start_url,
-                workflow_id=workflow_id,
-                task_id=entry.task_id,
-                event_bus=bus,
-            )
-            if result.status == "cancelled":
-                task_store.update(entry.task_id, status="cancelled", result=result, error=None)
-                if bus is not None:
-                    await bus.publish(
-                        "result",
-                        {"result": result.model_dump(mode="json")},
-                    )
-                    await bus.publish("status", {"status": "cancelled", "task_id": entry.task_id})
-            else:
-                task_store.update(entry.task_id, status="completed", result=result)
-                if bus is not None:
-                    await bus.publish(
-                        "result",
-                        {"result": result.model_dump(mode="json")},
-                    )
-                    await bus.publish("status", {"status": "completed", "task_id": entry.task_id})
-        except Exception as exc:  # noqa: BLE001
-            task_store.update(entry.task_id, status="failed", error=str(exc))
-            if bus is not None:
-                await bus.publish("error", {"message": str(exc)})
-                await bus.publish("status", {"status": "failed", "task_id": entry.task_id})
-        finally:
-            run_control.clear(entry.task_id)
-            if bus is not None:
-                await bus.close()
-
     async def _locked_work() -> None:
+        async def _work() -> None:
+            await _run_agent_job(
+                entry=entry,
+                manager=manager,
+                agent_prompt=agent_prompt,
+                start_url=start_url,
+                workflow_id=workflow_id,
+                bus=bus,
+            )
+
         await task_store.run_locked(_work)
 
     background_tasks.add_task(_locked_work)
@@ -149,6 +173,93 @@ async def cancel_task(task_id: str) -> dict[str, str]:
     elif bus is not None:
         await bus.publish("status", {"status": "cancelling", "task_id": task_id})
     return {"task_id": task_id, "status": "cancelling"}
+
+
+@router.post("/{task_id}/resume", response_model=ResumeTaskResponse, status_code=202)
+async def resume_task(
+    task_id: str,
+    request: Request,
+    background_tasks: BackgroundTasks,
+) -> ResumeTaskResponse:
+    """Continue a paused (`need_human`) task from the last page URL."""
+    entry = task_store.get(task_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    if entry.status != "paused":
+        raise HTTPException(status_code=409, detail=f"Task is not paused (status={entry.status})")
+    if entry.result is None:
+        raise HTTPException(status_code=400, detail="Paused task has no result payload")
+
+    resume_url = entry.result.final_url or entry.start_url
+    if not resume_url:
+        raise HTTPException(status_code=400, detail="No URL to resume from")
+    assert_url_allowed(resume_url, settings.allowlist_path)
+
+    workflow_id = entry.workflow
+    agent_prompt = entry.prompt
+    if workflow_id:
+        try:
+            _, agent_prompt = resolve_workflow_run(workflow_id, entry.prompt)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    agent_prompt = (
+        f"{agent_prompt}\n\n"
+        "System: The user handled the manual step (sign-in, CAPTCHA, etc.). "
+        "Continue from the current page toward the original goal."
+    )
+
+    bus = task_store.ensure_event_bus(task_id)
+    manager = request.app.state.browser_manager
+    await bus.publish("status", {"status": "running", "task_id": task_id})
+
+    async def _locked_work() -> None:
+        async def _work() -> None:
+            await _run_agent_job(
+                entry=entry,
+                manager=manager,
+                agent_prompt=agent_prompt,
+                start_url=resume_url,
+                workflow_id=workflow_id,
+                bus=bus,
+            )
+
+        await task_store.run_locked(_work)
+
+    background_tasks.add_task(_locked_work)
+    return ResumeTaskResponse(task_id=task_id)
+
+
+@router.get("/{task_id}/export")
+async def export_task(
+    task_id: str,
+    format: Literal["json", "csv", "markdown"] = Query(default="json"),
+) -> Response:
+    """Download task recommendations as JSON, CSV, or Markdown."""
+    entry = task_store.get(task_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    if entry.result is None:
+        raise HTTPException(status_code=404, detail="Task has no result to export")
+
+    result = entry.result
+    if format == "json":
+        body = export_json(result)
+        media_type = "application/json"
+        filename = f"task-{task_id[:8]}.json"
+    elif format == "csv":
+        body = export_csv(result)
+        media_type = "text/csv"
+        filename = f"task-{task_id[:8]}.csv"
+    else:
+        body = export_markdown(result)
+        media_type = "text/markdown"
+        filename = f"task-{task_id[:8]}.md"
+
+    return Response(
+        content=body,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.get("/{task_id}/stream")

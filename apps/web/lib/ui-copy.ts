@@ -9,6 +9,8 @@ export const workspace = {
   runningButton: "Searching…",
   newRun: "Start over",
   stopSearch: "Stop search",
+  continueSearch: "Continue search",
+  exportLabel: "Download results",
   toolsTitle: "Category",
   toolsHint: "Where we usually search",
   previewTitle: "Live preview",
@@ -29,6 +31,7 @@ export const runPhase = {
   completed: "Finished",
   failed: "Couldn’t finish",
   cancelled: "Stopped",
+  paused: "Needs you",
 } as const;
 
 export const runStage = {
@@ -48,6 +51,7 @@ export const runStage = {
   failed: "Something went wrong — try again or rephrase your question",
   stopping: "Stopping search…",
   cancelled: "Search stopped",
+  paused: "Waiting for you — finish sign-in or CAPTCHA, then continue",
 } as const;
 
 export const alerts = {

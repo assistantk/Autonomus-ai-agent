@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { ExportResults } from "@/components/app/ExportResults";
 import { LivePreview } from "@/components/app/LivePreview";
 import { ResultsList } from "@/components/app/ResultsList";
 import { WorkflowPicker } from "@/components/app/WorkflowPicker";
@@ -42,6 +43,8 @@ function phaseBadgeLabel(phase: string): string {
       return runPhase.failed;
     case "cancelled":
       return runPhase.cancelled;
+    case "paused":
+      return runPhase.paused;
     default:
       return runPhase.idle;
   }
@@ -54,6 +57,7 @@ export function AgentDashboard() {
 
   const {
     phase,
+    taskId,
     timeline,
     screenshot,
     items,
@@ -62,6 +66,7 @@ export function AgentDashboard() {
     startRun,
     reset,
     stopRun,
+    resumeRun,
     stopping,
   } = useAgentRun();
 
@@ -106,6 +111,8 @@ export function AgentDashboard() {
   const showWarning = runError && phase === "completed";
   const showFailure = runError && phase === "failed";
   const showStopped = phase === "cancelled";
+  const showPaused = phase === "paused";
+  const canExport = Boolean(taskId && (items.length > 0 || (result?.items?.length ?? 0) > 0));
   const friendlyError = runError
     ? humanizeRunMessage(
         runError,
@@ -160,6 +167,11 @@ export function AgentDashboard() {
               <span className="hidden sm:block" />
             )}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+              {phase === "paused" && (
+                <Button type="button" size="default" onClick={() => void resumeRun()}>
+                  {workspace.continueSearch}
+                </Button>
+              )}
               {(phase === "completed" || phase === "failed" || phase === "cancelled") && (
                 <Button type="button" variant="outline" size="default" onClick={reset}>
                   {workspace.newRun}
@@ -234,6 +246,14 @@ export function AgentDashboard() {
             </AlertDescription>
           </Alert>
         )}
+        {showPaused && (
+          <Alert>
+            <AlertTitle>{runPhase.paused}</AlertTitle>
+            <AlertDescription className="break-words">
+              {runError ?? alerts.needHuman}
+            </AlertDescription>
+          </Alert>
+        )}
 
         <div className="rounded-xl border bg-card p-4 shadow-sm sm:p-6">
           <div className="mb-4">
@@ -241,6 +261,12 @@ export function AgentDashboard() {
             <p className="text-sm leading-relaxed text-muted-foreground">{workspace.resultsHint}</p>
           </div>
           <ResultsList items={items} result={result} />
+          {canExport && taskId && (
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-4">
+              <span className="text-sm text-muted-foreground">{workspace.exportLabel}</span>
+              <ExportResults taskId={taskId} />
+            </div>
+          )}
         </div>
       </div>
 
