@@ -160,6 +160,7 @@ export function useAgentRun() {
         const data = JSON.parse(event.data) as { message?: string };
         const message = humanizeRunMessage(data.message, alerts.unknownError);
         setRunError(message);
+        setPhase("failed");
         appendTimeline({ id: nextId(), kind: "error", message, at: Date.now() });
       };
 

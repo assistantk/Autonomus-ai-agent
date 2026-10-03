@@ -131,6 +131,32 @@ def _bestbuy_search_url(user_prompt: str) -> str:
     return f"https://www.bestbuy.com/site/searchpage.jsp?st={quote_plus(query)}"
 
 
+def _hotel_prompt(user_prompt: str) -> bool:
+    lower = user_prompt.lower()
+    hints = (
+        "hotel",
+        "hotels",
+        "hostel",
+        "accommodation",
+        "lodging",
+        "stay in",
+        "where to stay",
+        "booking.com",
+    )
+    return any(h in lower for h in hints)
+
+
+def _booking_search_url(user_prompt: str) -> str:
+    query = _search_query(user_prompt, default="hotels")
+    return f"https://www.booking.com/searchresults.html?ss={quote_plus(query)}"
+
+
+def _travel_start_url(user_prompt: str, default_flights_url: str) -> str:
+    if _hotel_prompt(user_prompt):
+        return _booking_search_url(user_prompt)
+    return default_flights_url
+
+
 def resolve_workflow_run(workflow_id: str, user_prompt: str) -> tuple[str, str]:
     """
     Return (allowlisted start_url, agent prompt with workflow context).
@@ -149,6 +175,8 @@ def resolve_workflow_run(workflow_id: str, user_prompt: str) -> tuple[str, str]:
         start_url = _amazon_search_url(user_prompt)
     elif tool.id == "electronics":
         start_url = _bestbuy_search_url(user_prompt)
+    elif tool.id == "travel":
+        start_url = _travel_start_url(user_prompt, tool.start_url)
 
     enriched = (
         f"Workflow: {tool.label}\n"
