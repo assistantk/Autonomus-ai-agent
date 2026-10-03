@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ExportResults } from "@/components/app/ExportResults";
 import { LivePreview } from "@/components/app/LivePreview";
 import { ResultsList } from "@/components/app/ResultsList";
+import { RuntimeSettingsPanel } from "@/components/app/RuntimeSettingsPanel";
 import { WorkflowPicker } from "@/components/app/WorkflowPicker";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -219,6 +220,7 @@ export function AgentDashboard() {
                 />
               </div>
             </ScrollArea>
+            <RuntimeSettingsPanel disabled={isBusy} />
           </div>
         </aside>
 

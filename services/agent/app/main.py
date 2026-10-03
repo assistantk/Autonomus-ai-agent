@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import debug, tasks, workflows
+from app.api.routes import debug, settings as settings_routes, tasks, workflows
 from app.browser.manager import BrowserManager
 from app.config import settings
 from app.db.session import init_database
@@ -39,6 +39,7 @@ app.add_middleware(
 app.include_router(debug.router)
 app.include_router(workflows.router)
 app.include_router(tasks.router)
+app.include_router(settings_routes.router)
 
 
 @app.get("/health")

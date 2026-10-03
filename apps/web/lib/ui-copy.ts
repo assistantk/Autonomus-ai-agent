@@ -24,6 +24,18 @@ export const workspace = {
   sourcesPrefix: "We may use",
 } as const;
 
+export const settingsCopy = {
+  title: "Run settings",
+  hint: "Applies to the next search on this machine.",
+  loading: "Loading settings…",
+  saving: "Saving…",
+  maxStepsLabel: "Max steps",
+  maxStepsHint: "1–50 browser actions per search. Use 25 for longer demos.",
+  showBrowserLabel: "Show browser window",
+  showBrowserHint: "Off = headless (faster). On = visible in live preview.",
+  keysNote: "API keys (Groq, LangSmith) stay in server .env — not editable here.",
+} as const;
+
 export const runPhase = {
   idle: "Ready",
   starting: "Getting ready",

@@ -44,6 +44,13 @@ export type ScreenshotFrame = {
   at: number;
 };
 
+export type RuntimeSettings = {
+  agent_max_steps: number;
+  headless: boolean;
+  env_defaults: boolean;
+  api_keys_in_env: boolean;
+};
+
 export type RunPhase =
   | "idle"
   | "starting"

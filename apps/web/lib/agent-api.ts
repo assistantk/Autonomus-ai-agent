@@ -1,5 +1,5 @@
 import { getAgentBaseUrl } from "@/lib/agent-config";
-import type { TaskDetailResponse, TaskListResponse } from "@/lib/agent-types";
+import type { RuntimeSettings, TaskDetailResponse, TaskListResponse } from "@/lib/agent-types";
 import type { WorkflowListResponse } from "@/lib/workflows";
 
 export type CreateTaskPayload = {
@@ -13,6 +13,30 @@ export type CreateTaskResponse = {
   workflow?: string | null;
   start_url?: string | null;
 };
+
+export async function fetchRuntimeSettings(): Promise<RuntimeSettings> {
+  const res = await fetch(`${getAgentBaseUrl()}/settings`, { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error(`Failed to load settings (${res.status})`);
+  }
+  return res.json() as Promise<RuntimeSettings>;
+}
+
+export async function updateRuntimeSettings(partial: {
+  agent_max_steps?: number;
+  headless?: boolean;
+}): Promise<RuntimeSettings> {
+  const res = await fetch(`${getAgentBaseUrl()}/settings`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(partial),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `Failed to update settings (${res.status})`);
+  }
+  return res.json() as Promise<RuntimeSettings>;
+}
 
 export async function fetchWorkflows(): Promise<WorkflowListResponse> {
   const res = await fetch(`${getAgentBaseUrl()}/workflows`, { cache: "no-store" });

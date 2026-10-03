@@ -1,6 +1,7 @@
 from app.browser.executor import execute_action
 from app.browser.manager import BrowserManager
 from app.config import settings
+from app.runtime_settings import runtime_settings
 from app.llm.client import propose_next_action
 from app.observe.page_snapshot import build_page_snapshot
 from app.schemas.action import ActionType, AgentAction
@@ -19,7 +20,7 @@ async def run_simple_loop(
     Thought → Action → Observation loop without LangGraph (Chapter 5).
     Keeps one browser tab open for the whole run.
     """
-    limit = max_steps if max_steps is not None else settings.agent_max_steps
+    limit = max_steps if max_steps is not None else runtime_settings.agent_max_steps
     steps: list[StepRecord] = []
     status = "max_steps_reached"
     message: str | None = None

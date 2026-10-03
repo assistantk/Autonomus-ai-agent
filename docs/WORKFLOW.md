@@ -53,6 +53,7 @@ This repository is built **one YouTube chapter at a time**. Each chapter has its
 | 13 | `chapter/13-history-sqlite` | `docs/chapters/chapter-13-history-sqlite.md` |
 | 14 | `chapter/14-artifacts-hitl` | `docs/chapters/chapter-14-artifacts-hitl.md` |
 | 15 | `chapter/15-core-domain-demos` | `docs/chapters/chapter-15-core-domain-demos.md` |
-| 16+ | TBD | Created when each chapter starts |
+| 16 | `chapter/16-ui-polish-settings` | `docs/chapters/chapter-16-ui-polish-settings.md` |
+| 17+ | TBD | Created when each chapter starts |
 
 See `youtube_implementation_chapters.md` for the full list (Chapters 0–18).
