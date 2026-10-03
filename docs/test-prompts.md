@@ -92,6 +92,16 @@ Sources: Wirecutter, RTINGS
 | Groq rate limit after many runs | Wait a minute; prompts are tuned for fewer LLM steps but each run still calls the API. |
 | Empty links, “couldn’t finish” | Shorten the question; retry; check agent logs and allowlist in `config/allowed_hosts.yaml`. |
 
-## Recording checklist (Chapter 15)
+## Chapter 15 montage (PRD core — five domains)
 
-For video montage, prefer one rehearsed prompt per core domain from `youtube_implementation_chapters.md` Chapter 15, then add Extended domains (travel, entertainment, reviews) from the tables above.
+Use these **on recording day** with `HEADLESS=false` and `AGENT_MAX_STEPS=25` in the agent `.env`. Full checklist: `docs/chapters/chapter-15-core-domain-demos.md`.
+
+| Order | Category (`workflow id`) | Prompt |
+|-------|--------------------------|--------|
+| 1 | Articles & books (`knowledge`) | Give five short facts about Nikola Tesla and link to Wikipedia or Britannica articles for each. |
+| 2 | News & headlines (`news`) | List three AI-related headlines from today with one line each and links to BBC or Reuters articles. |
+| 3 | Consumer electronics (`electronics`) | Find laptops under $800 on Best Buy or Newegg — product links only. |
+| 4 | Products & marketplace (`marketplace`) | Find wireless earbuds under $50 on Amazon or eBay — links only, no checkout. |
+| 5 | Fashion & apparel (`fashion`) | Suggest five women's running shoes with links on Nike or ASOS. |
+
+Extended domains (travel, entertainment, reviews) for Chapter 17 — use the sections above in this file.
