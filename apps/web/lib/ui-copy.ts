@@ -101,10 +101,20 @@ export function humanizeRunMessage(raw: string | null | undefined, fallback: str
   if (lower.includes("allowlist") || lower.includes("blocked url")) {
     return "That link isn’t on our trusted list, so we skipped it.";
   }
-  if (lower.includes("rate limit") || lower.includes("429")) {
+  if (
+    lower.includes("rate limit") ||
+    lower.includes("429") ||
+    lower.includes("rate_limit_exceeded")
+  ) {
+    if (lower.includes("tokens per day") || lower.includes("tpd")) {
+      return "Daily AI quota is used up — try again in a few minutes or tomorrow.";
+    }
     return "Too many requests at once — wait a minute and try again.";
   }
-  if (lower.includes("groq") || lower.includes("llm")) {
+  if (lower.includes("structured output failed") && lower.includes("429")) {
+    return "Daily AI quota is used up — try again in a few minutes or tomorrow.";
+  }
+  if (lower.includes("groq") || lower.includes("llm structured output failed")) {
     return "Our AI service is busy. Wait a moment and try again.";
   }
   if (lower.includes("tool_use") || lower.includes("tool choice")) {

@@ -104,4 +104,14 @@ Use these **on recording day** with `HEADLESS=false` and `AGENT_MAX_STEPS=25` in
 | 4 | Products & marketplace (`marketplace`) | Find wireless earbuds under $50 on Amazon or eBay — links only, no checkout. |
 | 5 | Fashion & apparel (`fashion`) | Suggest five women's running shoes with links on Nike or ASOS. |
 
-Extended domains (travel, entertainment, reviews) for Chapter 17 — use the sections above in this file.
+## Chapter 17 montage (Extended — three domains)
+
+Rehearse on recording day after Chapter 15 core runs. Use Run settings: **Show browser window**, **Max steps** 25. Details: `docs/chapters/chapter-17-extended-domains-montage.md`.
+
+| Order | Category (`workflow id`) | Prompt |
+|-------|--------------------------|--------|
+| 1 | Travel (`travel`) | Round-trip flight ideas from New York to London next month — links only, no booking. |
+| 2 | Movies & shows (`entertainment`) | Find three highly rated sci-fi films from the last ten years with IMDb or Rotten Tomatoes links. |
+| 3 | Expert reviews (`reviews`) | Best mid-range 55-inch TVs according to Wirecutter or RTINGS — roundup links only. |
+
+Hotel prompts (e.g. Barcelona in June) start on **Booking.com** automatically; flight prompts start on **Google Flights**.

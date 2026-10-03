@@ -54,6 +54,7 @@ This repository is built **one YouTube chapter at a time**. Each chapter has its
 | 14 | `chapter/14-artifacts-hitl` | `docs/chapters/chapter-14-artifacts-hitl.md` |
 | 15 | `chapter/15-core-domain-demos` | `docs/chapters/chapter-15-core-domain-demos.md` |
 | 16 | `chapter/16-ui-polish-settings` | `docs/chapters/chapter-16-ui-polish-settings.md` |
-| 17+ | TBD | Created when each chapter starts |
+| 17 | `chapter/17-extended-domains-montage` | `docs/chapters/chapter-17-extended-domains-montage.md` |
+| 18+ | TBD | Created when each chapter starts |
 
 See `youtube_implementation_chapters.md` for the full list (Chapters 0–18).
