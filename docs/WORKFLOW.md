@@ -20,6 +20,7 @@ This repository is built **one YouTube chapter at a time**. Each chapter has its
 | `ai_browser_agent_specification.md` | Product and architecture (PRD). |
 | `youtube_implementation_chapters.md` | Chapter index, timing, demo checkpoints. |
 | `docs/chapters/chapter-NN-*.md` | **Per-chapter build order**, file-by-file explanations, and recording notes. |
+| `docs/test-prompts.md` | **QA prompts** — two test questions per workflow tool for `/app`. |
 
 - All documentation is **English only**.
 - Do **not** merge chapter docs into a single file; keep one `.md` per chapter permanently.
@@ -45,7 +46,11 @@ This repository is built **one YouTube chapter at a time**. Each chapter has its
 | 6 | `chapter/06-langgraph` | `docs/chapters/chapter-06-langgraph.md` |
 | 7 | `chapter/07-allowlist-and-domains` | `docs/chapters/chapter-07-allowlist-and-domains.md` |
 | 8 | `chapter/08-recommendation-item-output` | `docs/chapters/chapter-08-recommendation-item-output.md` |
-| 9 | `chapter/09-langsmith-monitoring` | `docs/chapters/chapter-09-langsmith-monitoring.md` (when started) |
-| 10+ | TBD | Created when each chapter starts |
+| 9 | `chapter/09-langsmith-monitoring` | `docs/chapters/chapter-09-langsmith-monitoring.md` |
+| 10 | `chapter/10-sse-stream` | `docs/chapters/chapter-10-sse-stream.md` |
+| 11 | `chapter/11-marketing-landing` | `docs/chapters/chapter-11-marketing-landing.md` |
+| 12 | `chapter/12-agent-dashboard` | `docs/chapters/chapter-12-agent-dashboard.md` |
+| 13 | `chapter/13-history-sqlite` | `docs/chapters/chapter-13-history-sqlite.md` (when started) |
+| 14+ | TBD | Created when each chapter starts |
 
 See `youtube_implementation_chapters.md` for the full list (Chapters 0–18).

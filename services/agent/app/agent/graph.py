@@ -14,10 +14,12 @@ def _route_after_act(state: AgentState) -> str:
 
 def _route_after_evaluate(state: AgentState) -> str:
     status = state.get("status") or "running"
-    if status in ("error", "done", "need_human", "max_steps_reached"):
+    if status == "max_steps_reached":
+        return "extract"
+    if status in ("error", "done", "need_human"):
         return "complete"
     if state.get("step_count", 0) >= state.get("max_steps", 25):
-        return "complete"
+        return "extract"
     return "observe"
 
 
@@ -42,7 +44,7 @@ def build_agent_graph():
     graph.add_conditional_edges(
         "evaluate",
         _route_after_evaluate,
-        {"observe": "observe", "complete": "complete"},
+        {"observe": "observe", "extract": "extract", "complete": "complete"},
     )
     graph.add_edge("terminal", "extract")
     graph.add_edge("extract", "complete")
