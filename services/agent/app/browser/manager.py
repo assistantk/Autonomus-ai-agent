@@ -7,6 +7,7 @@ from pathlib import Path
 from playwright.async_api import Browser, Page, Playwright, async_playwright
 
 from app.config import settings
+from app.runtime_settings import runtime_settings
 from app.observe.page_snapshot import build_page_snapshot
 
 
@@ -25,7 +26,12 @@ class BrowserManager:
         if self._browser is not None:
             return
         self._playwright = await async_playwright().start()
-        self._browser = await self._playwright.chromium.launch(headless=settings.headless)
+        self._browser = await self._playwright.chromium.launch(headless=runtime_settings.headless)
+
+    async def restart(self) -> None:
+        """Relaunch Chromium when headless mode changes (Chapter 16)."""
+        await self.stop()
+        await self.start()
 
     async def stop(self) -> None:
         if self._browser is not None:

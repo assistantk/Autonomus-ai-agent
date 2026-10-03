@@ -180,7 +180,7 @@ export default function Home() {
             <div>
               <p className="font-display text-2xl text-white">Ready to run a task?</p>
               <p className="mt-2 text-sm text-zinc-300">
-                Open the workspace — full dashboard UI ships in the next chapter.
+                Open the workspace — live preview, exports, history, and run settings in one place.
               </p>
             </div>
             <Link
