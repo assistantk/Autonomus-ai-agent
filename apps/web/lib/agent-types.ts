@@ -44,7 +44,33 @@ export type ScreenshotFrame = {
   at: number;
 };
 
-export type RunPhase = "idle" | "starting" | "running" | "completed" | "failed";
+export type RunPhase = "idle" | "starting" | "running" | "completed" | "failed" | "cancelled";
+
+export type TaskSummary = {
+  task_id: string;
+  status: string;
+  created_at: string;
+  workflow: string | null;
+  prompt: string;
+  start_url: string | null;
+  link_count: number;
+  error: string | null;
+};
+
+export type TaskListResponse = {
+  tasks: TaskSummary[];
+};
+
+export type TaskDetailResponse = {
+  task_id: string;
+  status: string;
+  created_at: string;
+  workflow: string | null;
+  prompt: string | null;
+  start_url: string | null;
+  result: RunResult | null;
+  error: string | null;
+};
 
 export type SuggestStartUrlResponse = {
   suggestion: null | {

@@ -5,10 +5,17 @@ from app.config import settings
 from app.runner.langgraph_runner import run_langgraph_task
 from app.workflows.registry import resolve_workflow_run
 from app.runner.simple_loop import run_simple_loop
-from app.schemas.async_task import CreateTaskRequest, CreateTaskResponse, TaskStatusResponse
+from app.schemas.async_task import (
+    CreateTaskRequest,
+    CreateTaskResponse,
+    TaskListResponse,
+    TaskStatusResponse,
+    TaskSummary,
+)
 from app.schemas.tasks import RunSyncRequest, RunSyncResponse
 from app.security.allowlist import assert_url_allowed
 from app.streaming.sse import sse_stream
+from app.tasks.run_control import run_control
 from app.tasks.store import task_store
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -34,13 +41,22 @@ async def create_task(
         agent_prompt = body.prompt
 
     assert_url_allowed(start_url, settings.allowlist_path)
-    entry = task_store.create()
+    entry = task_store.create(
+        prompt=body.prompt,
+        workflow=workflow_id,
+        start_url=start_url,
+    )
     bus = task_store.event_bus(entry.task_id)
     manager = request.app.state.browser_manager
     if bus is not None:
         await bus.publish("status", {"status": "queued", "task_id": entry.task_id})
 
     async def _work() -> None:
+        if run_control.is_cancelled(entry.task_id):
+            task_store.update(entry.task_id, status="cancelled", error="Search stopped.")
+            if bus is not None:
+                await bus.publish("status", {"status": "cancelled", "task_id": entry.task_id})
+            return
         task_store.update(entry.task_id, status="running")
         if bus is not None:
             await bus.publish("status", {"status": "running", "task_id": entry.task_id})
@@ -53,19 +69,29 @@ async def create_task(
                 task_id=entry.task_id,
                 event_bus=bus,
             )
-            task_store.update(entry.task_id, status="completed", result=result)
-            if bus is not None:
-                await bus.publish(
-                    "result",
-                    {"result": result.model_dump(mode="json")},
-                )
-                await bus.publish("status", {"status": "completed", "task_id": entry.task_id})
+            if result.status == "cancelled":
+                task_store.update(entry.task_id, status="cancelled", result=result, error=None)
+                if bus is not None:
+                    await bus.publish(
+                        "result",
+                        {"result": result.model_dump(mode="json")},
+                    )
+                    await bus.publish("status", {"status": "cancelled", "task_id": entry.task_id})
+            else:
+                task_store.update(entry.task_id, status="completed", result=result)
+                if bus is not None:
+                    await bus.publish(
+                        "result",
+                        {"result": result.model_dump(mode="json")},
+                    )
+                    await bus.publish("status", {"status": "completed", "task_id": entry.task_id})
         except Exception as exc:  # noqa: BLE001
             task_store.update(entry.task_id, status="failed", error=str(exc))
             if bus is not None:
                 await bus.publish("error", {"message": str(exc)})
                 await bus.publish("status", {"status": "failed", "task_id": entry.task_id})
         finally:
+            run_control.clear(entry.task_id)
             if bus is not None:
                 await bus.close()
 
@@ -78,6 +104,51 @@ async def create_task(
         workflow=workflow_id,
         start_url=start_url,
     )
+
+
+@router.get("", response_model=TaskListResponse)
+async def list_tasks(limit: int = 50) -> TaskListResponse:
+    """List recent tasks newest first (Chapter 13 — SQLite)."""
+    capped = min(max(limit, 1), 100)
+    entries = task_store.list_recent(limit=capped)
+    summaries: list[TaskSummary] = []
+    for entry in entries:
+        link_count = 0
+        if entry.result and entry.result.items:
+            link_count = len(entry.result.items)
+        summaries.append(
+            TaskSummary(
+                task_id=entry.task_id,
+                status=entry.status,
+                created_at=entry.created_at,
+                workflow=entry.workflow,
+                prompt=entry.prompt,
+                start_url=entry.start_url,
+                link_count=link_count,
+                error=entry.error,
+            ),
+        )
+    return TaskListResponse(tasks=summaries)
+
+
+@router.post("/{task_id}/cancel", status_code=202)
+async def cancel_task(task_id: str) -> dict[str, str]:
+    """Request cooperative stop for a queued or running task."""
+    entry = task_store.get(task_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    if entry.status in ("completed", "failed", "cancelled"):
+        raise HTTPException(status_code=409, detail=f"Task already {entry.status}")
+    run_control.request_cancel(task_id)
+    bus = task_store.event_bus(task_id)
+    if entry.status == "queued":
+        task_store.update(task_id, status="cancelled", error="Search stopped.")
+        if bus is not None:
+            await bus.publish("status", {"status": "cancelled", "task_id": task_id})
+            await bus.close()
+    elif bus is not None:
+        await bus.publish("status", {"status": "cancelling", "task_id": task_id})
+    return {"task_id": task_id, "status": "cancelling"}
 
 
 @router.get("/{task_id}/stream")
@@ -120,6 +191,9 @@ async def get_task(task_id: str) -> TaskStatusResponse:
         task_id=entry.task_id,
         status=entry.status,
         created_at=entry.created_at,
+        workflow=entry.workflow,
+        prompt=entry.prompt,
+        start_url=entry.start_url,
         result=entry.result,
         error=entry.error,
     )

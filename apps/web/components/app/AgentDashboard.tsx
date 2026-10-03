@@ -40,6 +40,8 @@ function phaseBadgeLabel(phase: string): string {
       return runPhase.completed;
     case "failed":
       return runPhase.failed;
+    case "cancelled":
+      return runPhase.cancelled;
     default:
       return runPhase.idle;
   }
@@ -59,10 +61,14 @@ export function AgentDashboard() {
     result,
     startRun,
     reset,
-    stopWatching,
+    stopRun,
+    stopping,
   } = useAgentRun();
 
-  const runStage = useMemo(() => deriveRunStage(phase, timeline), [phase, timeline]);
+  const runStage = useMemo(
+    () => deriveRunStage(phase, timeline, stopping),
+    [phase, timeline, stopping],
+  );
 
   const selectedTool = useMemo(
     () => tools.find((t) => t.id === workflowId) ?? null,
@@ -87,7 +93,7 @@ export function AgentDashboard() {
     }
   }, [selectedTool?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const isBusy = phase === "starting" || phase === "running";
+  const isBusy = phase === "starting" || phase === "running" || stopping;
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,6 +105,7 @@ export function AgentDashboard() {
 
   const showWarning = runError && phase === "completed";
   const showFailure = runError && phase === "failed";
+  const showStopped = phase === "cancelled";
   const friendlyError = runError
     ? humanizeRunMessage(
         runError,
@@ -153,14 +160,20 @@ export function AgentDashboard() {
               <span className="hidden sm:block" />
             )}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
-              {(phase === "completed" || phase === "failed") && (
+              {(phase === "completed" || phase === "failed" || phase === "cancelled") && (
                 <Button type="button" variant="outline" size="default" onClick={reset}>
                   {workspace.newRun}
                 </Button>
               )}
-              {isBusy && (
-                <Button type="button" variant="outline" size="default" onClick={stopWatching}>
-                  {workspace.stopWatching}
+              {(phase === "starting" || phase === "running") && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="default"
+                  disabled={stopping}
+                  onClick={() => void stopRun()}
+                >
+                  {stopping ? "Stopping…" : workspace.stopSearch}
                 </Button>
               )}
               <Button
@@ -211,6 +224,14 @@ export function AgentDashboard() {
           <Alert variant="destructive">
             <AlertTitle>{alerts.failedTitle}</AlertTitle>
             <AlertDescription className="break-words">{friendlyError}</AlertDescription>
+          </Alert>
+        )}
+        {showStopped && (
+          <Alert>
+            <AlertTitle>{alerts.stoppedTitle}</AlertTitle>
+            <AlertDescription className="break-words">
+              {runError ?? alerts.stoppedDefault}
+            </AlertDescription>
           </Alert>
         )}
 

@@ -8,7 +8,7 @@ export const workspace = {
   runButton: "Start search",
   runningButton: "Searching…",
   newRun: "Start over",
-  stopWatching: "Hide live updates",
+  stopSearch: "Stop search",
   toolsTitle: "Category",
   toolsHint: "Where we usually search",
   previewTitle: "Live preview",
@@ -28,6 +28,7 @@ export const runPhase = {
   running: "Searching",
   completed: "Finished",
   failed: "Couldn’t finish",
+  cancelled: "Stopped",
 } as const;
 
 export const runStage = {
@@ -45,6 +46,8 @@ export const runStage = {
   working: "Still searching…",
   done: "All set — check your links below",
   failed: "Something went wrong — try again or rephrase your question",
+  stopping: "Stopping search…",
+  cancelled: "Search stopped",
 } as const;
 
 export const alerts = {
@@ -54,6 +57,8 @@ export const alerts = {
   failedTitle: "Search didn’t complete",
   failedDefault:
     "We couldn’t find solid links this time. Try a shorter question or pick a different category.",
+  stoppedTitle: "Search stopped",
+  stoppedDefault: "You stopped this search. Start again whenever you’re ready.",
   needHuman:
     "This site needs you for a moment (sign-in or verification). Complete it in the browser, then try again.",
   networkError: "We lost connection to the server. Check that the app is running and try again.",

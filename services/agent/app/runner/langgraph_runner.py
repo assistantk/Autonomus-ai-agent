@@ -12,6 +12,7 @@ from app.runner.results import build_run_response
 from app.schemas.action import ActionType, AgentAction
 from app.schemas.tasks import RunSyncResponse
 from app.tasks.event_bus import TaskEventBus
+from app.tasks.run_control import run_control
 
 
 def _step_limit(workflow_id: str | None, max_steps: int | None) -> int:
@@ -125,7 +126,11 @@ async def run_langgraph_task(
             run_name="autonomous-web-agent",
             metadata=metadata,
         )
+        cancelled = False
         async for chunk in graph.astream(initial, config, stream_mode="updates"):
+            if run_control.is_cancelled(task_id):
+                cancelled = True
+                break
             if not isinstance(chunk, dict):
                 continue
             for node_name, update in chunk.items():
@@ -134,6 +139,19 @@ async def run_langgraph_task(
                     continue
                 final_state = {**final_state, **update}
                 await _handle_node_update(node_name, update, page)
+
+    if cancelled:
+        return build_run_response(
+            status="cancelled",
+            prompt=prompt,
+            start_url=start_url,
+            final_url=final_state.get("current_url") or start_url,
+            final_title=final_state.get("current_title") or "",
+            steps=final_state.get("steps") or [],
+            message="Search stopped.",
+            items_raw=final_state.get("items"),
+            sources_used=final_state.get("sources_used"),
+        )
 
     return build_run_response(
         status=final_state.get("status") or "max_steps_reached",

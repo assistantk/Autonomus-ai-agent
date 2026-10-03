@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 
-import { createTask, taskStreamUrl } from "@/lib/agent-api";
+import { cancelTask, createTask, taskStreamUrl } from "@/lib/agent-api";
 import type {
   AgentAction,
   RecommendationItem,
@@ -70,9 +70,11 @@ export function useAgentRun() {
           setPhase("failed");
           closeStream();
         }
-        if (status === "completed") {
-          // Final phase comes from the result payload (done vs max_steps_reached).
+        if (status === "completed" || status === "cancelled") {
           closeStream();
+        }
+        if (status === "cancelled") {
+          setPhase("cancelled");
         }
       };
 
@@ -136,6 +138,11 @@ export function useAgentRun() {
               );
               setPhase("failed");
             }
+          } else if (runStatus === "cancelled") {
+            setRunError(
+              humanizeRunMessage(data.result.message, alerts.stoppedDefault),
+            );
+            setPhase("cancelled");
           } else if (runStatus === "error" || runStatus === "need_human") {
             setRunError(
               humanizeRunMessage(
@@ -198,12 +205,22 @@ export function useAgentRun() {
     [connectStream, reset],
   );
 
-  const stopWatching = useCallback(() => {
-    closeStream();
-    if (phase === "running" || phase === "starting") {
-      setPhase("idle");
+  const [stopping, setStopping] = useState(false);
+
+  const stopRun = useCallback(async () => {
+    if (!taskId || stopping) {
+      return;
     }
-  }, [closeStream, phase]);
+    setStopping(true);
+    try {
+      await cancelTask(taskId);
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : String(err);
+      setRunError(humanizeRunMessage(raw, alerts.unknownError));
+    } finally {
+      setStopping(false);
+    }
+  }, [stopping, taskId]);
 
   return {
     phase,
@@ -216,7 +233,8 @@ export function useAgentRun() {
     runMeta,
     startRun,
     reset,
-    stopWatching,
+    stopRun,
+    stopping,
     sseEventTypes: SSE_EVENT_TYPES,
   };
 }

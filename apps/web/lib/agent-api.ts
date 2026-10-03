@@ -1,4 +1,5 @@
 import { getAgentBaseUrl } from "@/lib/agent-config";
+import type { TaskDetailResponse, TaskListResponse } from "@/lib/agent-types";
 import type { WorkflowListResponse } from "@/lib/workflows";
 
 export type CreateTaskPayload = {
@@ -36,4 +37,31 @@ export async function createTask(payload: CreateTaskPayload): Promise<CreateTask
 
 export function taskStreamUrl(taskId: string): string {
   return `${getAgentBaseUrl()}/tasks/${taskId}/stream`;
+}
+
+export async function fetchTaskList(limit = 50): Promise<TaskListResponse> {
+  const res = await fetch(`${getAgentBaseUrl()}/tasks?limit=${limit}`, { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error(`Failed to load task history (${res.status})`);
+  }
+  return res.json() as Promise<TaskListResponse>;
+}
+
+export async function cancelTask(taskId: string): Promise<{ task_id: string; status: string }> {
+  const res = await fetch(`${getAgentBaseUrl()}/tasks/${taskId}/cancel`, {
+    method: "POST",
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `Failed to stop task (${res.status})`);
+  }
+  return res.json() as Promise<{ task_id: string; status: string }>;
+}
+
+export async function fetchTask(taskId: string): Promise<TaskDetailResponse> {
+  const res = await fetch(`${getAgentBaseUrl()}/tasks/${taskId}`, { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error(`Failed to load task (${res.status})`);
+  }
+  return res.json() as Promise<TaskDetailResponse>;
 }

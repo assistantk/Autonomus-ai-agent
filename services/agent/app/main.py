@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import debug, tasks, workflows
 from app.browser.manager import BrowserManager
 from app.config import settings
+from app.db.session import init_database
 from app.observability.langsmith import tracing_status
 
 browser_manager = BrowserManager()
@@ -15,6 +16,7 @@ browser_manager = BrowserManager()
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Start Playwright on startup; release browser on shutdown."""
+    init_database()
     app.state.browser_manager = browser_manager
     await browser_manager.start()
     yield
