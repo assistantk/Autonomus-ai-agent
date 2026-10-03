@@ -8,7 +8,9 @@ from typing import TypeVar
 
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
+
+from app.config import settings
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -66,7 +68,7 @@ async def invoke_structured(
     model_cls: type[T],
     messages: list,
     *,
-    retries: int = 3,
+    retries: int | None = None,
 ) -> T:
     """
     Parse structured output for Groq openai/gpt-oss-* models.
@@ -74,10 +76,11 @@ async def invoke_structured(
     LangChain ``with_structured_output`` can trigger tool_use_failed on Groq when the
     model emits spurious tool calls (e.g. browser.open). We use raw chat + JSON parse.
     """
+    attempt_limit = retries if retries is not None else settings.llm_structured_retries
     schema_msg = SystemMessage(content=f"{JSON_ONLY_SYSTEM}\n\n{_schema_hint(model_cls)}")
     last_error: Exception | None = None
 
-    for attempt in range(retries):
+    for attempt in range(attempt_limit):
         try:
             hint = HumanMessage(
                 content=(
@@ -92,10 +95,16 @@ async def invoke_structured(
 
             text = _message_text(response.content)
             return model_cls.model_validate(_parse_json_object(text))
+        except ValidationError as exc:
+            last_error = exc
+            if attempt + 1 >= attempt_limit:
+                break
         except Exception as exc:  # noqa: BLE001
             last_error = exc
-            if _is_groq_tool_spurious(exc) and attempt + 1 < retries:
+            if _is_groq_tool_spurious(exc) and attempt + 1 < attempt_limit:
                 continue
+            if attempt + 1 >= attempt_limit:
+                break
 
     msg = f"LLM structured output failed: {last_error}"
     raise RuntimeError(msg) from last_error

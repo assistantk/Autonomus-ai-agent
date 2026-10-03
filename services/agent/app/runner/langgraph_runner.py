@@ -1,15 +1,25 @@
+import time
+
 from langchain_core.runnables import RunnableConfig
 
 from app.agent.graph import build_agent_graph
 from app.agent.state import AgentState
 from app.browser.manager import BrowserManager
-from app.browser.wikipedia_helpers import bootstrap_wikipedia
+from app.browser.wikipedia_helpers import bootstrap_wikipedia, reveal_reading_sections
 from app.config import settings
 from app.observe.page_snapshot import build_page_snapshot
 from app.runner.results import build_run_response
-from app.schemas.action import AgentAction
+from app.schemas.action import ActionType, AgentAction
 from app.schemas.tasks import RunSyncResponse
 from app.tasks.event_bus import TaskEventBus
+
+
+def _step_limit(workflow_id: str | None, max_steps: int | None) -> int:
+    if max_steps is not None:
+        return max_steps
+    if workflow_id == "knowledge":
+        return settings.workflow_knowledge_max_steps
+    return settings.agent_max_steps
 
 
 async def run_langgraph_task(
@@ -17,11 +27,12 @@ async def run_langgraph_task(
     prompt: str,
     start_url: str,
     max_steps: int | None = None,
+    workflow_id: str | None = None,
     task_id: str | None = None,
     event_bus: TaskEventBus | None = None,
 ) -> RunSyncResponse:
     """Run compiled LangGraph inside one Playwright tab."""
-    limit = max_steps if max_steps is not None else settings.agent_max_steps
+    limit = _step_limit(workflow_id, max_steps)
     graph = build_agent_graph()
 
     initial: AgentState = {
@@ -47,10 +58,19 @@ async def run_langgraph_task(
         metadata["task_id"] = task_id
 
     final_state: AgentState = initial
+    last_screenshot_at = 0.0
 
-    async def _publish_screenshot(page) -> None:
+    async def _publish_screenshot(page, *, force: bool = False) -> None:
+        nonlocal last_screenshot_at
         if event_bus is None:
             return
+        now = time.monotonic()
+        if (
+            not force
+            and now - last_screenshot_at < settings.sse_screenshot_min_interval_s
+        ):
+            return
+        last_screenshot_at = now
         snapshot = await build_page_snapshot(page, settings.max_snapshot_refs)
         await event_bus.publish(
             "screenshot",
@@ -72,13 +92,23 @@ async def run_langgraph_task(
                 "action",
                 {"action": action.model_dump(mode="json")},
             )
-        if node_name in ("observe", "execute", "terminal"):
-            await _publish_screenshot(page)
+        if node_name == "execute":
+            steps = update.get("steps") or final_state.get("steps") or []
+            last_action = None
+            if steps:
+                last_action = steps[-1].proposed_action.action_type
+            if last_action != ActionType.SCROLL:
+                await _publish_screenshot(page)
+        if node_name == "terminal":
+            await _publish_screenshot(page, force=True)
         if node_name == "execute" and update.get("last_error"):
             await event_bus.publish("error", {"message": update["last_error"]})
 
     async with browser_manager.open_page(start_url) as page:
         await bootstrap_wikipedia(page)
+        if workflow_id == "knowledge":
+            await reveal_reading_sections(page)
+        await _publish_screenshot(page, force=True)
         config = RunnableConfig(
             configurable={"page": page},
             run_name="autonomous-web-agent",

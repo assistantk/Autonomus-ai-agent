@@ -5,7 +5,7 @@ from playwright.async_api import Page
 from app.browser.executor import execute_action
 from app.config import settings
 from app.llm.client import _chat_model, propose_next_action
-from app.observe.page_snapshot import build_page_snapshot
+from app.observe.page_snapshot import build_page_observation
 from app.schemas.action import ActionType, AgentAction
 from app.schemas.tasks import StepRecord
 from app.agent.state import AgentState
@@ -20,24 +20,32 @@ def _page_from_config(config: RunnableConfig) -> Page:
     return page
 
 
+def _static_plan(prompt: str, start_url: str) -> str:
+    return (
+        "- Open the start page and scan headings and link sections.\n"
+        f"- Answer: {prompt[:180]}\n"
+        f"- Start from: {start_url[:120]}\n"
+        "- Use done when the page lists enough links; avoid endless scrolling."
+    )
+
+
 async def plan_node(state: AgentState) -> dict:
-    """Break the user goal into a short text plan."""
-    llm = _chat_model()
-    plan_messages = [
-        SystemMessage(
-            content="Write a 2-4 bullet plan to accomplish the web task. Plain text only, no tools.",
-        ),
-        HumanMessage(content=f"Goal:\n{state['prompt']}\nStart URL: {state['start_url']}"),
-    ]
-    try:
-        response = await llm.ainvoke(plan_messages)
-        content = response.content if isinstance(response.content, str) else str(response.content)
-    except Exception:  # noqa: BLE001 — Groq may reject spurious tool calls on some models
-        content = (
-            f"- Open the start page and read the main content.\n"
-            f"- Follow links that match the goal: {state['prompt'][:200]}.\n"
-            f"- Extract recommendation links when the goal is satisfied."
-        )
+    """Optional LLM plan; default is a zero-token static outline."""
+    if settings.agent_plan_with_llm:
+        llm = _chat_model()
+        plan_messages = [
+            SystemMessage(
+                content="Write 2-3 short bullets. Plain text only, no tools.",
+            ),
+            HumanMessage(content=f"Goal:\n{state['prompt'][:500]}\nStart URL: {state['start_url']}"),
+        ]
+        try:
+            response = await llm.ainvoke(plan_messages)
+            content = response.content if isinstance(response.content, str) else str(response.content)
+        except Exception:  # noqa: BLE001
+            content = _static_plan(state["prompt"], state["start_url"])
+    else:
+        content = _static_plan(state["prompt"], state["start_url"])
     return {
         "plan": content,
         "step_count": 0,
@@ -48,9 +56,19 @@ async def plan_node(state: AgentState) -> dict:
     }
 
 
+def _action_streak(steps: list, action_type: ActionType) -> int:
+    streak = 0
+    for record in reversed(steps):
+        if record.proposed_action.action_type == action_type:
+            streak += 1
+        else:
+            break
+    return streak
+
+
 async def observe_node(state: AgentState, config: RunnableConfig) -> dict:
     page = _page_from_config(config)
-    snapshot = await build_page_snapshot(page, settings.max_snapshot_refs)
+    snapshot = await build_page_observation(page, settings.max_snapshot_refs)
     return {
         "snapshot_text": snapshot["snapshot_text"],
         "current_title": snapshot["title"],
@@ -70,10 +88,19 @@ def _click_streak(steps: list, ref: int) -> int:
 
 
 async def act_node(state: AgentState) -> dict:
-    goal = state["prompt"]
-    if state.get("plan"):
-        goal = f"Plan:\n{state['plan']}\n\nGoal:\n{goal}"
     steps = list(state.get("steps") or [])
+    if _action_streak(steps, ActionType.SCROLL) >= 2:
+        return {
+            "proposed_action": AgentAction(
+                thought="Page content is visible; finishing without more scrolling.",
+                action_type=ActionType.DONE,
+            ).model_dump(mode="json"),
+        }
+
+    goal = state["prompt"]
+    step_count = state.get("step_count", 0)
+    if step_count == 0 and state.get("plan"):
+        goal = f"Plan:\n{state['plan'][:350]}\n\n{goal}"
     stuck_note = ""
     if steps:
         last = steps[-1]
@@ -103,13 +130,13 @@ async def execute_node(state: AgentState, config: RunnableConfig) -> dict:
     step_index = state.get("step_count", 0) + 1
     execution: dict | None = None
     execution_error: str | None = None
-    snapshot = await build_page_snapshot(page, settings.max_snapshot_refs)
-
+    snapshot = await build_page_observation(page, settings.max_snapshot_refs)
     try:
         execution = await execute_action(page, action)
-        snapshot = await build_page_snapshot(page, settings.max_snapshot_refs)
+        snapshot = await build_page_observation(page, settings.max_snapshot_refs)
     except (ValueError, Exception) as exc:  # noqa: BLE001
         execution_error = str(exc)
+        snapshot = await build_page_observation(page, settings.max_snapshot_refs)
 
     record = StepRecord(
         step=step_index,
@@ -193,7 +220,6 @@ async def extract_node(state: AgentState) -> dict:
             state["prompt"],
             state.get("snapshot_text") or "",
             page_url=state.get("current_url") or state["start_url"],
-            plan=state.get("plan"),
         )
         return {
             "items": [item.model_dump(mode="json") for item in extraction.items],

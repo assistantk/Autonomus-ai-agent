@@ -49,6 +49,7 @@ async def create_task(
                 manager,
                 agent_prompt,
                 start_url,
+                workflow_id=workflow_id,
                 task_id=entry.task_id,
                 event_bus=bus,
             )

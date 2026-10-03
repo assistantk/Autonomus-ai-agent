@@ -24,14 +24,13 @@ Rules:
 - Use "done" when the goal is already satisfied on the current page.
 - Use "need_human" for CAPTCHA, login, or blocked steps.
 - Do not suggest cart, checkout, or payment actions.
+- Prefer done as soon as the page lists useful links; avoid unnecessary scroll or click loops.
 - Prefer the smallest safe step (one click or one field) per turn.
 - For Wikipedia / in-page section links (href starting with #), prefer scroll instead of click.
 - Never repeat the same ref click more than once; switch strategy or use done.
 - Use navigate with a full https URL from the snapshot when a link href is known.
 """
 
-# Keep snapshots bounded so Groq json_mode stays reliable on long Wikipedia pages.
-MAX_SNAPSHOT_CHARS = 12_000
 
 
 def _require_api_key() -> str:
@@ -63,11 +62,12 @@ def _normalize_action(action: AgentAction) -> AgentAction:
 
 
 def _trim_snapshot(snapshot_text: str) -> str:
-    if len(snapshot_text) <= MAX_SNAPSHOT_CHARS:
+    limit = settings.llm_max_snapshot_chars
+    if len(snapshot_text) <= limit:
         return snapshot_text
     return (
-        snapshot_text[:MAX_SNAPSHOT_CHARS]
-        + f"\n\n… (snapshot truncated, {len(snapshot_text) - MAX_SNAPSHOT_CHARS} chars omitted)"
+        snapshot_text[:limit]
+        + f"\n\n… (snapshot truncated, {len(snapshot_text) - limit} chars omitted)"
     )
 
 

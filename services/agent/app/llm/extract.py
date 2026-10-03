@@ -19,15 +19,14 @@ async def extract_recommendations(
     snapshot_text: str,
     *,
     page_url: str,
-    plan: str | None = None,
 ) -> RecommendationExtraction:
     """LLM structured extraction validated against allowlist via RecommendationItem."""
     llm = _chat_model(json_object=True)
     snapshot_text = _trim_snapshot(snapshot_text)
-    context = f"User goal:\n{user_prompt}\n\nCurrent page URL:\n{page_url}\n"
-    if plan:
-        context += f"\nPlan:\n{plan}\n"
-    context += f"\nPage snapshot:\n{snapshot_text}"
+    context = (
+        f"User goal:\n{user_prompt[:800]}\n\nCurrent page URL:\n{page_url}\n\n"
+        f"Page snapshot:\n{snapshot_text}"
+    )
 
     messages = [SystemMessage(content=EXTRACT_SYSTEM), HumanMessage(content=context)]
     extraction = await invoke_structured(llm, RecommendationExtraction, messages)

@@ -24,11 +24,8 @@ WORKFLOW_TOOLS: tuple[WorkflowTool, ...] = (
         start_url="https://en.wikipedia.org/wiki/Main_Page",
         sources=("Wikipedia", "Britannica"),
         instructions=(
-            "Research on knowledge sites. Prefer Wikipedia and Britannica. "
-            "Open the best matching article from search results. "
-            "For book lists use Further reading / Bibliography / External links sections. "
-            "If a section link uses #anchor, prefer action scroll once instead of repeating the same click. "
-            "When the page answers the question, use done. Collect titles with outbound https links."
+            "Use Wikipedia/Britannica. Open the best article, skim Further reading / Bibliography, "
+            "then done — do not scroll repeatedly."
         ),
     ),
     WorkflowTool(

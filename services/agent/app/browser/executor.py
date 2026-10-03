@@ -163,7 +163,7 @@ async def execute_action(page: Page, action: AgentAction) -> dict[str, Any]:
         }
 
     if action_type == ActionType.SCROLL:
-        await page.evaluate("window.scrollBy(0, Math.min(window.innerHeight, 600))")
+        await page.evaluate("window.scrollBy(0, Math.min(window.innerHeight * 0.85, 480))")
         return {"status": "ok", "detail": "scrolled", "final_url": page.url}
 
     if action_type == ActionType.WAIT:

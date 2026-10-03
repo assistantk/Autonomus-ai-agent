@@ -25,12 +25,17 @@ class Settings(BaseSettings):
     headless: bool = True
     navigation_timeout_ms: int = 30_000
     allowlist_path: str = str(DEFAULT_ALLOWLIST_PATH)
-    max_snapshot_refs: int = 80
+    max_snapshot_refs: int = 45
+    llm_max_snapshot_chars: int = 6_000
     snapshot_output_dir: str = "data/snapshots"
 
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-20b"
-    agent_max_steps: int = 25
+    agent_max_steps: int = 10
+    agent_plan_with_llm: bool = False
+    llm_structured_retries: int = 2
+    workflow_knowledge_max_steps: int = 6
+    sse_screenshot_min_interval_s: float = 1.5
 
     langsmith_tracing: bool = False
     langsmith_api_key: str = ""

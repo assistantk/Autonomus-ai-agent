@@ -44,19 +44,31 @@ async def capture_screenshot_base64(page: Page) -> tuple[str, str]:
     return "image/png", encoded
 
 
-async def build_page_snapshot(page: Page, max_refs: int) -> dict[str, Any]:
-    """Full observation payload for one loaded page."""
+async def build_page_observation(page: Page, max_refs: int) -> dict[str, Any]:
+    """Text observation for the agent loop (no screenshot — saves time and UI flicker)."""
     title = await page.title()
     url = page.url
     elements = await capture_interactables(page, max_refs)
     snapshot_text = format_snapshot_text(title, url, elements)
-    mime, screenshot_base64 = await capture_screenshot_base64(page)
     return {
         "title": title,
         "final_url": url,
         "elements": elements,
         "element_count": len(elements),
         "snapshot_text": snapshot_text,
-        "screenshot_mime": mime,
-        "screenshot_base64": screenshot_base64,
     }
+
+
+async def build_page_snapshot(
+    page: Page,
+    max_refs: int,
+    *,
+    include_screenshot: bool = True,
+) -> dict[str, Any]:
+    """Full observation payload; screenshot optional for SSE."""
+    payload = await build_page_observation(page, max_refs)
+    if include_screenshot:
+        mime, screenshot_base64 = await capture_screenshot_base64(page)
+        payload["screenshot_mime"] = mime
+        payload["screenshot_base64"] = screenshot_base64
+    return payload
