@@ -13,6 +13,7 @@ export function RunProgress({ stage, phase }: RunProgressProps) {
   const active = phase === "starting" || phase === "running";
   const failed = phase === "failed";
   const done = phase === "completed";
+  const cancelled = phase === "cancelled";
 
   return (
     <div className="space-y-2.5 border-b border-border/60 px-4 py-3 sm:px-5">
@@ -52,6 +53,7 @@ export function RunProgress({ stage, phase }: RunProgressProps) {
             "h-full rounded-full transition-all duration-500 ease-out",
             failed && "bg-destructive/90",
             done && "bg-emerald-500",
+            cancelled && "bg-muted-foreground/50",
             active && "bg-primary",
             phase === "idle" && "bg-primary/30",
           )}

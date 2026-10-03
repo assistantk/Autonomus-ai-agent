@@ -21,6 +21,8 @@ export function statusLabel(status: string): string {
       return "Running";
     case "queued":
       return "Queued";
+    case "cancelled":
+      return "Stopped";
     default:
       return status;
   }

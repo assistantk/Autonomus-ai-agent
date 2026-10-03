@@ -53,3 +53,8 @@ class TaskSummary(BaseModel):
 
 class TaskListResponse(BaseModel):
     tasks: list[TaskSummary]
+
+
+class CancelTaskResponse(BaseModel):
+    task_id: str
+    status: str = "cancelling"

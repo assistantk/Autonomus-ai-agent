@@ -47,6 +47,17 @@ export async function fetchTaskList(limit = 50): Promise<TaskListResponse> {
   return res.json() as Promise<TaskListResponse>;
 }
 
+export async function cancelTask(taskId: string): Promise<{ task_id: string; status: string }> {
+  const res = await fetch(`${getAgentBaseUrl()}/tasks/${taskId}/cancel`, {
+    method: "POST",
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `Failed to stop task (${res.status})`);
+  }
+  return res.json() as Promise<{ task_id: string; status: string }>;
+}
+
 export async function fetchTask(taskId: string): Promise<TaskDetailResponse> {
   const res = await fetch(`${getAgentBaseUrl()}/tasks/${taskId}`, { cache: "no-store" });
   if (!res.ok) {

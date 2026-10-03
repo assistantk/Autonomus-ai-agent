@@ -51,7 +51,14 @@ function latestStatus(timeline: TimelineEntry[]): string | null {
   return null;
 }
 
-export function deriveRunStage(phase: RunPhase, timeline: TimelineEntry[]): RunStage {
+export function deriveRunStage(
+  phase: RunPhase,
+  timeline: TimelineEntry[],
+  stopping = false,
+): RunStage {
+  if (stopping) {
+    return { label: copy.stopping, progress: Math.min(deriveRunStage(phase, timeline).progress, 95) };
+  }
   if (phase === "idle") {
     return { label: copy.idle, hint: copy.idleHint, progress: 0 };
   }
@@ -63,6 +70,9 @@ export function deriveRunStage(phase: RunPhase, timeline: TimelineEntry[]): RunS
   }
   if (phase === "failed") {
     return { label: copy.failed, progress: 100 };
+  }
+  if (phase === "cancelled") {
+    return { label: copy.cancelled, progress: 100 };
   }
 
   const status = latestStatus(timeline);

@@ -44,7 +44,7 @@ export type ScreenshotFrame = {
   at: number;
 };
 
-export type RunPhase = "idle" | "starting" | "running" | "completed" | "failed";
+export type RunPhase = "idle" | "starting" | "running" | "completed" | "failed" | "cancelled";
 
 export type TaskSummary = {
   task_id: string;

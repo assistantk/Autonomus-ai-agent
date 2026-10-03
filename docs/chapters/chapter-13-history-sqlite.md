@@ -14,7 +14,7 @@ Chapter 13 **persists async tasks** so restarts and the History page still show 
 |-------|--------|
 | **SQLite** | SQLAlchemy model `TaskRecord` — prompt, workflow, status, result JSON |
 | **Task store** | Writes through to DB on create/update; reads from DB when not in memory |
-| **API** | `GET /tasks` list (newest first); `GET /tasks/{id}` unchanged (loads from DB) |
+| **API** | `GET /tasks` list (newest first); `GET /tasks/{id}` unchanged (loads from DB); `POST /tasks/{id}/cancel` stops a run |
 | **Web** | `/history` — list of runs with expandable detail |
 
 SSE event buses stay **in-memory** (live stream only for active runs). Completed runs are replayed via stored `result`, not SSE.
