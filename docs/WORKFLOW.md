@@ -55,6 +55,6 @@ This repository is built **one YouTube chapter at a time**. Each chapter has its
 | 15 | `chapter/15-core-domain-demos` | `docs/chapters/chapter-15-core-domain-demos.md` |
 | 16 | `chapter/16-ui-polish-settings` | `docs/chapters/chapter-16-ui-polish-settings.md` |
 | 17 | `chapter/17-extended-domains-montage` | `docs/chapters/chapter-17-extended-domains-montage.md` |
-| 18+ | TBD | Created when each chapter starts |
+| 18 | `chapter/18-wrap-up-ship` | `docs/chapters/chapter-18-wrap-up-ship.md` |
 
 See `youtube_implementation_chapters.md` for the full list (Chapters 0–18).

@@ -1,6 +1,8 @@
 # Agent service (FastAPI)
 
-Python API for browser automation and the LangGraph agent (added in later chapters).
+Python API for browser automation, LangGraph agent, async tasks, SSE, SQLite history, and runtime settings.
+
+For full install, env, and allowlist documentation see the [repository README](../../README.md).
 
 ## Setup
 
