@@ -5,7 +5,13 @@ from app.config import settings
 from app.runner.langgraph_runner import run_langgraph_task
 from app.workflows.registry import resolve_workflow_run
 from app.runner.simple_loop import run_simple_loop
-from app.schemas.async_task import CreateTaskRequest, CreateTaskResponse, TaskStatusResponse
+from app.schemas.async_task import (
+    CreateTaskRequest,
+    CreateTaskResponse,
+    TaskListResponse,
+    TaskStatusResponse,
+    TaskSummary,
+)
 from app.schemas.tasks import RunSyncRequest, RunSyncResponse
 from app.security.allowlist import assert_url_allowed
 from app.streaming.sse import sse_stream
@@ -34,7 +40,11 @@ async def create_task(
         agent_prompt = body.prompt
 
     assert_url_allowed(start_url, settings.allowlist_path)
-    entry = task_store.create()
+    entry = task_store.create(
+        prompt=body.prompt,
+        workflow=workflow_id,
+        start_url=start_url,
+    )
     bus = task_store.event_bus(entry.task_id)
     manager = request.app.state.browser_manager
     if bus is not None:
@@ -80,6 +90,31 @@ async def create_task(
     )
 
 
+@router.get("", response_model=TaskListResponse)
+async def list_tasks(limit: int = 50) -> TaskListResponse:
+    """List recent tasks newest first (Chapter 13 — SQLite)."""
+    capped = min(max(limit, 1), 100)
+    entries = task_store.list_recent(limit=capped)
+    summaries: list[TaskSummary] = []
+    for entry in entries:
+        link_count = 0
+        if entry.result and entry.result.items:
+            link_count = len(entry.result.items)
+        summaries.append(
+            TaskSummary(
+                task_id=entry.task_id,
+                status=entry.status,
+                created_at=entry.created_at,
+                workflow=entry.workflow,
+                prompt=entry.prompt,
+                start_url=entry.start_url,
+                link_count=link_count,
+                error=entry.error,
+            ),
+        )
+    return TaskListResponse(tasks=summaries)
+
+
 @router.get("/{task_id}/stream")
 async def stream_task(task_id: str, request: Request) -> StreamingResponse:
     """
@@ -120,6 +155,9 @@ async def get_task(task_id: str) -> TaskStatusResponse:
         task_id=entry.task_id,
         status=entry.status,
         created_at=entry.created_at,
+        workflow=entry.workflow,
+        prompt=entry.prompt,
+        start_url=entry.start_url,
         result=entry.result,
         error=entry.error,
     )

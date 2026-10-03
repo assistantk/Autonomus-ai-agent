@@ -1,28 +1,30 @@
 import Link from "next/link";
 
+import { TaskHistory } from "@/components/app/TaskHistory";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-
-/** Task history — SQLite-backed list in Chapter 13. */
 export default function HistoryPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50 text-zinc-900">
-      <SiteHeader />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-16 sm:px-6">
-        <p className="text-sm font-medium uppercase tracking-wide text-zinc-500">History</p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Past runs</h1>
-        <p className="mt-4 leading-relaxed text-zinc-600">
-          Saved task history arrives in Chapter 13. For now, use the API or LangSmith to review
-          recent agent runs.
-        </p>
-        <Link
-          href="/app"
-          className="mt-8 inline-flex w-fit rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-800"
-        >
-          Open app
-        </Link>
+    <div className="flex min-h-screen flex-col bg-gradient-to-b from-background to-muted/40">
+      <SiteHeader tone="light" />
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="font-display text-3xl tracking-tight">Past runs</h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Searches you started on the app are saved here — even after you restart the agent.
+            </p>
+          </div>
+          <Link
+            href="/app"
+            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            New search
+          </Link>
+        </div>
+        <TaskHistory />
       </main>
-      <SiteFooter />
+      <SiteFooter tone="light" />
     </div>
   );
 }

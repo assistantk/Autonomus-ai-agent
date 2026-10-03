@@ -33,5 +33,23 @@ class TaskStatusResponse(BaseModel):
     task_id: str
     status: str
     created_at: str
+    workflow: str | None = None
+    prompt: str | None = None
+    start_url: str | None = None
     result: RunSyncResponse | None = None
     error: str | None = None
+
+
+class TaskSummary(BaseModel):
+    task_id: str
+    status: str
+    created_at: str
+    workflow: str | None = None
+    prompt: str
+    start_url: str | None = None
+    link_count: int = 0
+    error: str | None = None
+
+
+class TaskListResponse(BaseModel):
+    tasks: list[TaskSummary]
