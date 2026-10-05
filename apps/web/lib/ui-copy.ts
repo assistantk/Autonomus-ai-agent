@@ -79,6 +79,8 @@ export const alerts = {
     "This site needs you for a moment (sign-in or verification). Complete it in the browser, then try again.",
   networkError: "We lost connection to the server. Check that the app is running and try again.",
   unknownError: "Something unexpected happened. Please try once more.",
+  notASearch:
+    "That looks like chat, not a search. Ask what to find — for example: headphones under $50 with links.",
 } as const;
 
 export const resultMessages = {
@@ -92,6 +94,9 @@ export function humanizeRunMessage(raw: string | null | undefined, fallback: str
     return fallback;
   }
   const lower = raw.toLowerCase();
+  if (lower.includes("prompt_not_actionable") || lower.includes("not a search request")) {
+    return alerts.notASearch;
+  }
   if (lower.includes("pulling links") || lower.includes("last page")) {
     return alerts.partialDefault;
   }

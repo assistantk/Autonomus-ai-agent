@@ -150,7 +150,7 @@ export function useAgentRun() {
             setRunError(humanizeRunMessage(data.result.message, alerts.needHuman));
             setPhase("paused");
           } else if (runStatus === "error") {
-            setRunError(humanizeRunMessage(data.result.message, alerts.failedDefault));
+            setRunError(humanizeRunMessage(data.result.message, alerts.notASearch));
             setPhase("failed");
           }
         }

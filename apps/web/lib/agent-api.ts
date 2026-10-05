@@ -1,4 +1,28 @@
 import { getAgentBaseUrl } from "@/lib/agent-config";
+
+/** Extract FastAPI `detail` message from error JSON or raw text. */
+export function parseAgentErrorBody(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return "";
+  }
+  try {
+    const parsed = JSON.parse(trimmed) as { detail?: unknown };
+    const detail = parsed.detail;
+    if (typeof detail === "string") {
+      return detail;
+    }
+    if (detail && typeof detail === "object" && "message" in detail) {
+      const msg = (detail as { message?: string }).message;
+      if (typeof msg === "string") {
+        return msg;
+      }
+    }
+  } catch {
+    /* plain text */
+  }
+  return trimmed;
+}
 import type { RuntimeSettings, TaskDetailResponse, TaskListResponse } from "@/lib/agent-types";
 import type { WorkflowListResponse } from "@/lib/workflows";
 
@@ -54,7 +78,7 @@ export async function createTask(payload: CreateTaskPayload): Promise<CreateTask
   });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(text || `Failed to create task (${res.status})`);
+    throw new Error(parseAgentErrorBody(text) || `Failed to create task (${res.status})`);
   }
   return res.json() as Promise<CreateTaskResponse>;
 }

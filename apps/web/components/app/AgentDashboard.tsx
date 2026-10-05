@@ -117,7 +117,11 @@ export function AgentDashboard() {
   const friendlyError = runError
     ? humanizeRunMessage(
         runError,
-        showWarning ? alerts.partialDefault : alerts.failedDefault,
+        showWarning
+          ? alerts.partialDefault
+          : showFailure
+            ? alerts.notASearch
+            : alerts.failedDefault,
       )
     : null;
 
@@ -202,6 +206,29 @@ export function AgentDashboard() {
         </form>
       </section>
 
+      {showFailure && friendlyError && (
+        <Alert variant="destructive">
+          <AlertTitle>{alerts.failedTitle}</AlertTitle>
+          <AlertDescription className="break-words">{friendlyError}</AlertDescription>
+        </Alert>
+      )}
+      {showStopped && (
+        <Alert>
+          <AlertTitle>{alerts.stoppedTitle}</AlertTitle>
+          <AlertDescription className="break-words">
+            {runError ?? alerts.stoppedDefault}
+          </AlertDescription>
+        </Alert>
+      )}
+      {showPaused && (
+        <Alert>
+          <AlertTitle>{runPhase.paused}</AlertTitle>
+          <AlertDescription className="break-words">
+            {runError ?? alerts.needHuman}
+          </AlertDescription>
+        </Alert>
+      )}
+
       <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
         <aside className="w-full shrink-0 lg:w-60 xl:w-64">
           <div className="flex h-full min-h-[320px] flex-col rounded-xl border bg-card shadow-sm lg:min-h-[380px]">
@@ -232,28 +259,6 @@ export function AgentDashboard() {
           <Alert>
             <AlertTitle>{alerts.partialTitle}</AlertTitle>
             <AlertDescription className="break-words">{friendlyError}</AlertDescription>
-          </Alert>
-        )}
-        {showFailure && friendlyError && (
-          <Alert variant="destructive">
-            <AlertTitle>{alerts.failedTitle}</AlertTitle>
-            <AlertDescription className="break-words">{friendlyError}</AlertDescription>
-          </Alert>
-        )}
-        {showStopped && (
-          <Alert>
-            <AlertTitle>{alerts.stoppedTitle}</AlertTitle>
-            <AlertDescription className="break-words">
-              {runError ?? alerts.stoppedDefault}
-            </AlertDescription>
-          </Alert>
-        )}
-        {showPaused && (
-          <Alert>
-            <AlertTitle>{runPhase.paused}</AlertTitle>
-            <AlertDescription className="break-words">
-              {runError ?? alerts.needHuman}
-            </AlertDescription>
           </Alert>
         )}
 

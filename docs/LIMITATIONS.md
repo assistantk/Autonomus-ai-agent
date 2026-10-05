@@ -8,6 +8,12 @@ This agent is a **research assistant**, not a shopping or booking bot. Set expec
 - The run can enter **paused** (`need_human`); complete the step in the browser, then **Continue search**.
 - Resume reopens the last URL in a **new** browser session (MVP) — not the same tab you used manually.
 
+## Prompt guardrail (LangGraph)
+
+- The first node in the agent graph is **`guardrail`** — it runs before Playwright opens a page and before plan/LLM steps.
+- Heuristic only (no extra LLM call): chitchat like “hello” or “سلام چطوری” ends the run with `status: error` and no token spend on browsing.
+- Not a safety filter for abuse; ambiguous prompts may still pass or fail incorrectly.
+
 ## LLM and rate limits
 
 - **Groq** (and other providers) enforce **requests per minute** and **tokens per day**.

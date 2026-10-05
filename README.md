@@ -2,12 +2,12 @@
 
 Natural-language research on **curated, allowlisted** sites. The agent browses real pages and returns **recommendation links** — no cart, checkout, or payments.
 
-| Surface | URL |
-|---------|-----|
-| Landing | [http://localhost:3000](http://localhost:3000) |
-| Workspace | [http://localhost:3000/app](http://localhost:3000/app) |
-| History | [http://localhost:3000/history](http://localhost:3000/history) |
-| Agent API | [http://localhost:8000/docs](http://localhost:8000/docs) |
+| Surface   | URL                                                            |
+| --------- | -------------------------------------------------------------- |
+| Landing   | [http://localhost:3000](http://localhost:3000)                 |
+| Workspace | [http://localhost:3000/app](http://localhost:3000/app)         |
+| History   | [http://localhost:3000/history](http://localhost:3000/history) |
+| Agent API | [http://localhost:8000/docs](http://localhost:8000/docs)       |
 
 ## Features
 
@@ -61,17 +61,17 @@ Open [http://localhost:3000/app](http://localhost:3000/app).
 
 Copy [`.env.example`](./.env.example) to `services/agent/.env`. The web app uses [`apps/web/.env.example`](./apps/web/.env.example) → `.env.local`.
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `GROQ_API_KEY` | Yes | LLM provider for planning and extraction |
-| `GROQ_MODEL` | No | Default `openai/gpt-oss-20b` |
-| `AGENT_MAX_STEPS` | No | Default cap per run (UI can override at runtime) |
-| `HEADLESS` | No | `false` shows Chromium in live preview |
-| `DATABASE_PATH` | No | SQLite history file (default `data/agent_tasks.db`) |
-| `LANGSMITH_TRACING` | No | `true` to send traces |
-| `LANGSMITH_API_KEY` | If tracing | LangSmith project key |
-| `LANGSMITH_PROJECT` | No | Trace project name |
-| `NEXT_PUBLIC_AGENT_URL` | Web | Agent base URL (default `http://localhost:8000`) |
+| Variable                | Required   | Description                                         |
+| ----------------------- | ---------- | --------------------------------------------------- |
+| `GROQ_API_KEY`          | Yes        | LLM provider for planning and extraction            |
+| `GROQ_MODEL`            | No         | Default `openai/gpt-oss-20b`                        |
+| `AGENT_MAX_STEPS`       | No         | Default cap per run (UI can override at runtime)    |
+| `HEADLESS`              | No         | `false` shows Chromium in live preview              |
+| `DATABASE_PATH`         | No         | SQLite history file (default `data/agent_tasks.db`) |
+| `LANGSMITH_TRACING`     | No         | `true` to send traces                               |
+| `LANGSMITH_API_KEY`     | If tracing | LangSmith project key                               |
+| `LANGSMITH_PROJECT`     | No         | Trace project name                                  |
+| `NEXT_PUBLIC_AGENT_URL` | Web        | Agent base URL (default `http://localhost:8000`)    |
 
 Secrets are **not** editable from the dashboard — only via env files.
 
@@ -83,7 +83,7 @@ Product coverage is defined in [PRD §8](./ai_browser_agent_specification.md).
 
 ## Test prompts
 
-Smoke and recording scripts: [`docs/test-prompts.md`](./docs/test-prompts.md)  
+Smoke and recording scripts: [`docs/test-prompts.md`](./docs/test-prompts.md)
 Chapter montages: [`docs/chapters/`](./docs/chapters/) (15 = core domains, 17 = extended).
 
 ## Limitations
@@ -92,13 +92,13 @@ See **[docs/LIMITATIONS.md](./docs/LIMITATIONS.md)** — CAPTCHA, login walls, r
 
 ## Documentation map
 
-| Document | Purpose |
-|----------|---------|
-| [ai_browser_agent_specification.md](./ai_browser_agent_specification.md) | Product / architecture |
-| [youtube_implementation_chapters.md](./youtube_implementation_chapters.md) | Video chapter index |
-| [docs/WORKFLOW.md](./docs/WORKFLOW.md) | Git branch workflow |
-| [docs/chapters/](./docs/chapters/) | Per-chapter build and demo notes |
-| [services/agent/README.md](./services/agent/README.md) | API debugging endpoints |
+| Document                                                                   | Purpose                          |
+| -------------------------------------------------------------------------- | -------------------------------- |
+| [ai_browser_agent_specification.md](./ai_browser_agent_specification.md)   | Product / architecture           |
+| [youtube_implementation_chapters.md](./youtube_implementation_chapters.md) | Video chapter index              |
+| [docs/WORKFLOW.md](./docs/WORKFLOW.md)                                     | Git branch workflow              |
+| [docs/chapters/](./docs/chapters/)                                         | Per-chapter build and demo notes |
+| [services/agent/README.md](./services/agent/README.md)                     | API debugging endpoints          |
 
 ## License
 

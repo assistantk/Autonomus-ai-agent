@@ -2,7 +2,7 @@ import time
 
 from langchain_core.runnables import RunnableConfig
 
-from app.agent.graph import build_agent_graph
+from app.agent.graph import build_agent_graph, build_agent_work_graph
 from app.agent.state import AgentState
 from app.browser.manager import BrowserManager
 from app.browser.wikipedia_helpers import bootstrap_wikipedia, reveal_reading_sections
@@ -30,13 +30,17 @@ async def run_langgraph_task(
     workflow_id: str | None = None,
     task_id: str | None = None,
     event_bus: TaskEventBus | None = None,
+    user_prompt: str | None = None,
 ) -> RunSyncResponse:
     """Run compiled LangGraph inside one Playwright tab."""
     limit = _step_limit(workflow_id, max_steps)
-    graph = build_agent_graph()
+    prep_graph = build_agent_graph()
+    work_graph = build_agent_work_graph()
+    user_text = (user_prompt or prompt).strip()
 
     initial: AgentState = {
         "prompt": prompt,
+        "user_prompt": user_text,
         "start_url": start_url,
         "max_steps": limit,
         "step_count": 0,
@@ -57,7 +61,29 @@ async def run_langgraph_task(
     if task_id:
         metadata["task_id"] = task_id
 
-    final_state: AgentState = initial
+    prep_state = await prep_graph.ainvoke(
+        initial,
+        RunnableConfig(run_name="agent-guardrail", metadata=metadata),
+    )
+    if prep_state.get("status") in ("rejected", "error"):
+        message = prep_state.get("message") or "Prompt blocked by guardrail."
+        if event_bus is not None:
+            await event_bus.publish("thought", {"text": message})
+            await event_bus.publish("error", {"message": message})
+        return build_run_response(
+            status="error",
+            prompt=user_text,
+            start_url=start_url,
+            final_url=start_url,
+            final_title="",
+            steps=[],
+            message=message,
+            items_raw=[],
+            sources_used=[],
+        )
+
+    loop_state: AgentState = {**initial, **prep_state}
+    final_state: AgentState = loop_state
     last_screenshot_at = 0.0
 
     async def _publish_screenshot(page, *, force: bool = False) -> None:
@@ -118,7 +144,7 @@ async def run_langgraph_task(
                 "Do not navigate back to Special:Search. Use done when Further reading / "
                 "Bibliography links answer the question."
             )
-        initial["prompt"] = run_prompt
+        loop_state["prompt"] = run_prompt
 
         config = RunnableConfig(
             configurable={"page": page},
@@ -126,7 +152,7 @@ async def run_langgraph_task(
             metadata=metadata,
         )
         cancelled = False
-        async for chunk in graph.astream(initial, config, stream_mode="updates"):
+        async for chunk in work_graph.astream(loop_state, config, stream_mode="updates"):
             if run_control.is_cancelled(task_id):
                 cancelled = True
                 break

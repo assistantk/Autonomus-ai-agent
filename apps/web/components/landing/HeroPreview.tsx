@@ -2,51 +2,45 @@
 
 export function HeroPreview() {
   return (
-    <div className="relative mx-auto mt-14 w-full max-w-lg lg:mt-0 lg:max-w-none lg:flex-1">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -inset-4 rounded-[2rem] bg-gradient-to-tr from-cyan-500/20 via-violet-500/10 to-transparent blur-2xl"
-      />
-      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-950/80 shadow-2xl shadow-black/50 ring-1 ring-white/5 backdrop-blur-xl">
-        <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
-          <span className="size-2.5 rounded-full bg-red-400/90" />
-          <span className="size-2.5 rounded-full bg-amber-400/90" />
-          <span className="size-2.5 rounded-full bg-emerald-400/90" />
-          <span className="ml-3 font-mono text-xs text-zinc-500">agent workspace</span>
+    <div className="relative mx-auto w-full max-w-md lg:max-w-lg lg:flex-1">
+      <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 shadow-xl shadow-black/40">
+        <div className="flex items-center gap-2 border-b border-zinc-800 px-4 py-2.5">
+          <span className="size-2 rounded-full bg-zinc-600" />
+          <span className="size-2 rounded-full bg-zinc-600" />
+          <span className="size-2 rounded-full bg-zinc-600" />
+          <span className="ml-2 text-xs text-zinc-500">Workspace</span>
         </div>
-        <div className="space-y-4 p-5 sm:p-6">
-          <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-              Your prompt
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-zinc-200">
-              Find well-reviewed wireless headphones under $200 on allowed stores — links only.
+        <div className="space-y-4 p-5">
+          <div className="rounded-lg border border-zinc-800 bg-zinc-950/80 p-3.5">
+            <p className="text-[11px] font-medium text-zinc-500">Prompt</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-zinc-300">
+              Wireless headphones under $200 on allowed stores — links only.
             </p>
           </div>
           <div className="space-y-2">
-            <div className="flex gap-2">
-              <span className="rounded-full bg-cyan-500/15 px-2.5 py-1 text-[11px] font-medium text-cyan-300">
-                Planning
+            <div className="flex flex-wrap gap-2">
+              <span className="rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-300">
+                Searching
               </span>
-              <span className="rounded-full bg-violet-500/15 px-2.5 py-1 text-[11px] font-medium text-violet-300">
+              <span className="rounded-md border border-zinc-700 px-2 py-0.5 text-[11px] text-zinc-400">
                 Step 3 · Best Buy
               </span>
             </div>
-            <p className="text-sm text-zinc-400">
-              Opening product listings and collecting titles with outbound links…
+            <p className="text-xs leading-relaxed text-zinc-500">
+              Collecting product titles and outbound links…
             </p>
           </div>
-          <ul className="space-y-2 border-t border-white/10 pt-4">
+          <ul className="space-y-2 border-t border-zinc-800 pt-3">
             {[
               { title: "Sony WH-CH720N", site: "bestbuy.com" },
               { title: "JBL Tune 770NC", site: "newegg.com" },
             ].map((item) => (
               <li
                 key={item.title}
-                className="flex items-center justify-between gap-3 rounded-lg border border-white/5 bg-black/30 px-3 py-2.5"
+                className="flex items-center justify-between gap-3 rounded-md border border-zinc-800/80 bg-zinc-950 px-3 py-2"
               >
-                <span className="truncate text-sm text-zinc-100">{item.title}</span>
-                <span className="shrink-0 font-mono text-[11px] text-cyan-400/90">{item.site}</span>
+                <span className="truncate text-sm text-zinc-200">{item.title}</span>
+                <span className="shrink-0 font-mono text-[10px] text-zinc-500">{item.site}</span>
               </li>
             ))}
           </ul>

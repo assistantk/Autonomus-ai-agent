@@ -7,6 +7,7 @@ class AgentState(TypedDict, total=False):
     """In-memory LangGraph state (Chapter 6). Playwright page is passed via RunnableConfig."""
 
     prompt: str
+    user_prompt: str
     start_url: str
     max_steps: int
     plan: str

@@ -52,6 +52,7 @@ async def _run_agent_job(
             workflow_id=workflow_id,
             task_id=entry.task_id,
             event_bus=bus,
+            user_prompt=entry.prompt,
         )
         if result.status == "cancelled":
             task_store.update(entry.task_id, status="cancelled", result=result, error=None)
@@ -63,6 +64,11 @@ async def _run_agent_job(
             if bus is not None:
                 await bus.publish("result", {"result": result.model_dump(mode="json")})
                 await bus.publish("status", {"status": "paused", "task_id": entry.task_id})
+        elif result.status == "error":
+            task_store.update(entry.task_id, status="failed", result=result, error=result.message)
+            if bus is not None:
+                await bus.publish("result", {"result": result.model_dump(mode="json")})
+                await bus.publish("status", {"status": "failed", "task_id": entry.task_id})
         else:
             task_store.update(entry.task_id, status="completed", result=result)
             if bus is not None:

@@ -11,7 +11,7 @@ export function SiteFooter({ tone = "light" }: SiteFooterProps) {
     <footer
       className={
         isDark
-          ? "border-t border-white/10 bg-[#060608]"
+          ? "border-t border-zinc-800 bg-zinc-950"
           : "border-t border-zinc-200 bg-zinc-50"
       }
     >

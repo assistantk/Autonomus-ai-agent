@@ -10,6 +10,30 @@ from app.observe.page_snapshot import build_page_observation
 from app.schemas.action import ActionType, AgentAction
 from app.schemas.tasks import StepRecord
 from app.agent.state import AgentState
+from app.guardrails.prompt import PromptGuardrailError, USER_MESSAGE, assert_actionable_prompt
+
+
+async def guardrail_node(state: AgentState) -> dict:
+    """
+    First LangGraph step: block chitchat / non-research prompts (no LLM, no browser).
+
+    Sets status `rejected` when the prompt should not enter the agent loop.
+    """
+    try:
+        assert_actionable_prompt(state.get("user_prompt") or state["prompt"])
+    except PromptGuardrailError:
+        return {
+            "status": "rejected",
+            "message": USER_MESSAGE,
+            "steps": [],
+            "step_count": 0,
+            "items": [],
+            "sources_used": [],
+        }
+    return {
+        "status": "running",
+        "message": None,
+    }
 
 
 def _page_from_config(config: RunnableConfig) -> Page:
@@ -261,6 +285,8 @@ async def extract_node(state: AgentState) -> dict:
 async def complete_node(state: AgentState) -> dict:
     """Normalize terminal status."""
     status = state.get("status") or "max_steps_reached"
-    if status == "running":
+    if status == "rejected":
+        status = "error"
+    elif status == "running":
         status = "max_steps_reached"
     return {"status": status}
