@@ -1,4 +1,4 @@
-"""User-facing workflow tools — map intent to allowlisted start URLs (PRD §8)."""
+"""Workflow tools: map user intent to allowlisted start URLs and enriched prompts."""
 
 from dataclasses import dataclass
 from urllib.parse import quote_plus

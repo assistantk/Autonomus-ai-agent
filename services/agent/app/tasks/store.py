@@ -11,7 +11,7 @@ from app.tasks.models import TaskEntry
 
 
 class TaskStore:
-    """Async task store with SQLite persistence (Chapter 13)."""
+    """In-memory task registry with SQLite persistence."""
 
     def __init__(self) -> None:
         self._tasks: dict[str, TaskEntry] = {}

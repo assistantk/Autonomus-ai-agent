@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     debug: bool = False
     host: str = "0.0.0.0"
     port: int = 8000
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     headless: bool = True
     navigation_timeout_ms: int = 30_000

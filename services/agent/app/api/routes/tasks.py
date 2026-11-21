@@ -91,9 +91,7 @@ async def create_task(
     request: Request,
     background_tasks: BackgroundTasks,
 ) -> CreateTaskResponse:
-    """
-    Queue LangGraph agent run (Chapter 6). Poll GET /tasks/{task_id} for result.
-    """
+    """Queue an async LangGraph run. Poll GET /tasks/{task_id} or use the SSE stream."""
     workflow_id = body.workflow
     if workflow_id:
         try:
@@ -138,7 +136,7 @@ async def create_task(
 
 @router.get("", response_model=TaskListResponse)
 async def list_tasks(limit: int = 50) -> TaskListResponse:
-    """List recent tasks newest first (Chapter 13 — SQLite)."""
+    """List recent tasks (newest first) from persistent storage."""
     capped = min(max(limit, 1), 100)
     entries = task_store.list_recent(limit=capped)
     summaries: list[TaskSummary] = []
@@ -270,11 +268,7 @@ async def export_task(
 
 @router.get("/{task_id}/stream")
 async def stream_task(task_id: str, request: Request) -> StreamingResponse:
-    """
-    Server-Sent Events for a task (Chapter 10).
-
-    Event types: status, thought, action, screenshot, result, error.
-    """
+    """Server-Sent Events for a task (status, thought, action, screenshot, result, error)."""
     entry = task_store.get(task_id)
     if entry is None:
         raise HTTPException(status_code=404, detail="Task not found")
@@ -318,9 +312,7 @@ async def get_task(task_id: str) -> TaskStatusResponse:
 
 @router.post("/run-sync", response_model=RunSyncResponse)
 async def tasks_run_sync(body: RunSyncRequest, request: Request) -> RunSyncResponse:
-    """
-    Simple loop without LangGraph (Chapter 5). Blocks until finished.
-    """
+    """Blocking simple loop runner (debug). Waits until the run finishes."""
     start_url = str(body.start_url)
     assert_url_allowed(start_url, settings.allowlist_path)
     manager = request.app.state.browser_manager

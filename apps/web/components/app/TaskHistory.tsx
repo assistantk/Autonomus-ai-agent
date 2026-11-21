@@ -45,8 +45,28 @@ export function TaskHistory() {
   }, []);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    void fetchTaskList()
+      .then((data) => {
+        if (!cancelled) {
+          setTasks(data.tasks);
+          setLoadError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setLoadError(err instanceof Error ? err.message : String(err));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const toggleExpand = (taskId: string) => {
     if (expandedId === taskId) {

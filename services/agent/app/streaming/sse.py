@@ -6,7 +6,7 @@ from typing import Any
 
 
 def format_sse(event_type: str, data: dict[str, Any]) -> str:
-    """One SSE message block (PRD event types: status, thought, action, screenshot, result, error)."""
+    """Format one SSE message (event + JSON data payload)."""
     return f"event: {event_type}\ndata: {json.dumps(data, default=str)}\n\n"
 
 

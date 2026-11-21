@@ -1,4 +1,4 @@
-"""Optional start URL hints from prompt keywords (Chapter 7)."""
+"""Map prompt keywords to allowlisted start URLs."""
 
 from dataclasses import dataclass
 

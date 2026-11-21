@@ -1,1 +1,1 @@
-"""Agent execution runners (simple loop and LangGraph in later chapters)."""
+"""LangGraph and simple-loop task runners."""

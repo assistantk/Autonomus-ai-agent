@@ -1,4 +1,4 @@
-"""Per-task SSE event fan-out (Chapter 10)."""
+"""In-memory pub/sub for one task's SSE stream."""
 
 import asyncio
 from typing import Any

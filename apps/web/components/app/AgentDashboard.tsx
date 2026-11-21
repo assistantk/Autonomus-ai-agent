@@ -54,7 +54,9 @@ function phaseBadgeLabel(phase: string): string {
 export function AgentDashboard() {
   const [tools, setTools] = useState<WorkflowTool[]>(FALLBACK_WORKFLOWS);
   const [workflowId, setWorkflowId] = useState<string | null>("knowledge");
-  const [prompt, setPrompt] = useState("");
+  const [prompt, setPrompt] = useState(
+    () => FALLBACK_WORKFLOWS.find((t) => t.id === "knowledge")?.example_prompt ?? "",
+  );
 
   const {
     phase,
@@ -93,11 +95,14 @@ export function AgentDashboard() {
       });
   }, []);
 
-  useEffect(() => {
-    if (selectedTool && !prompt.trim()) {
-      setPrompt(selectedTool.example_prompt);
+  const selectWorkflow = (id: string) => {
+    setWorkflowId(id);
+    const tool = tools.find((t) => t.id === id);
+    if (!tool) {
+      return;
     }
-  }, [selectedTool?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    setPrompt((current) => (current.trim() ? current : tool.example_prompt));
+  };
 
   const isBusy = phase === "starting" || phase === "running" || stopping;
 
@@ -241,7 +246,7 @@ export function AgentDashboard() {
                 <WorkflowPicker
                   tools={tools}
                   value={workflowId}
-                  onChange={setWorkflowId}
+                  onChange={selectWorkflow}
                   disabled={isBusy}
                   layout="sidebar"
                 />

@@ -15,7 +15,7 @@ source .venv/bin/activate   # Windows: .venv\Scripts\activate
 # prompt should show (.venv) — NOT only (base)
 pip install -e .
 playwright install chromium
-cp ../../.env.example .env   # add GROQ_API_KEY for Chapter 4+
+cp ../../.env.example .env   # add GROQ_API_KEY
 ```
 
 Or use the helper script (same steps):
@@ -58,13 +58,13 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
   curl -s "http://localhost:8000/debug/snapshot?url=https://en.wikipedia.org/wiki/Python&persist=true" \
     | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['element_count']); print(d['screenshot_path'])"
   ```
-- LangGraph async task (Chapter 6):
+- Async task:
   ```bash
   curl -s -X POST http://localhost:8000/tasks -H "Content-Type: application/json" \
     -d '{"prompt":"Go to Python programming language on Wikipedia","start_url":"https://en.wikipedia.org/wiki/Python","max_steps":7}'
   # Then: curl -s http://localhost:8000/tasks/<task_id> | python3 -m json.tool
   ```
-- Simple multi-step loop (Chapter 5):
+- Blocking run-sync loop:
   ```bash
   curl -s -X POST http://localhost:8000/tasks/run-sync \
     -H "Content-Type: application/json" \

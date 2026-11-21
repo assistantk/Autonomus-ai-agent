@@ -4,7 +4,7 @@ from app.schemas.tasks import StepRecord
 
 
 class AgentState(TypedDict, total=False):
-    """In-memory LangGraph state (Chapter 6). Playwright page is passed via RunnableConfig."""
+    """LangGraph state. The Playwright page is injected via RunnableConfig, not stored here."""
 
     prompt: str
     user_prompt: str

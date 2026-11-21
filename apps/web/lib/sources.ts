@@ -1,5 +1,3 @@
-/** PRD §8.3 — core domains shown on the marketing landing page. */
-
 export type SourceDomain = {
   id: string;
   label: string;

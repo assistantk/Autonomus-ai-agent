@@ -1,4 +1,4 @@
-"""Export recommendation results as downloadable artifacts (Chapter 14)."""
+"""Serialize recommendation results as JSON, CSV, or Markdown."""
 
 from __future__ import annotations
 

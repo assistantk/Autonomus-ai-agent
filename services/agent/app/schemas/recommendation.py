@@ -5,7 +5,7 @@ from app.config import settings
 
 
 class RecommendationItem(BaseModel):
-    """PRD §7 — one recommendation with outbound link."""
+    """One recommendation with an allowlisted outbound link."""
 
     title: str = Field(min_length=1)
     url: HttpUrl

@@ -1,5 +1,3 @@
-/** Types aligned with FastAPI agent API (Chapters 8–10). */
-
 export type AgentAction = {
   thought: string;
   action_type: string;

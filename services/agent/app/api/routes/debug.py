@@ -16,9 +16,7 @@ router = APIRouter(prefix="/debug", tags=["debug"])
 
 @router.post("/navigate", response_model=NavigateResponse)
 async def debug_navigate(body: NavigateRequest, request: Request) -> NavigateResponse:
-    """
-    Smoke-test endpoint: allowlisted navigation + page metadata (Chapter 2).
-    """
+    """Allowlisted navigation smoke test returning page metadata."""
     url = str(body.url)
     assert_url_allowed(url, settings.allowlist_path)
     manager = request.app.state.browser_manager
@@ -35,9 +33,7 @@ async def debug_snapshot(
         description="When true, also write PNG under services/agent/data/snapshots/",
     ),
 ) -> PageSnapshotResponse:
-    """
-    Observation endpoint: interactable element refs + LLM snapshot text + screenshot (Chapter 3).
-    """
+    """Page observation: interactable refs, snapshot text, and optional screenshot file."""
     assert_url_allowed(url, settings.allowlist_path)
     manager = request.app.state.browser_manager
     result = await manager.capture_page_snapshot(url, persist=persist)
@@ -46,9 +42,7 @@ async def debug_snapshot(
 
 @router.post("/one-step", response_model=OneStepResponse)
 async def debug_one_step(body: OneStepRequest, request: Request) -> OneStepResponse:
-    """
-    Observe page + LLM proposed AgentAction; optionally execute once (Chapter 4).
-    """
+    """Single planner step: snapshot, proposed action, optional one execution."""
     url = str(body.url)
     assert_url_allowed(url, settings.allowlist_path)
     manager = request.app.state.browser_manager
@@ -97,7 +91,7 @@ async def debug_one_step(body: OneStepRequest, request: Request) -> OneStepRespo
 async def debug_check_url(
     url: str = Query(..., description="URL to validate against allowlist"),
 ) -> dict:
-    """Chapter 7: returns 403 via HTTPException if host is not allowlisted."""
+    """Validate a URL against the allowlist (403 when blocked)."""
     assert_url_allowed(url, settings.allowlist_path)
     return {"allowed": True, "url": url}
 
@@ -113,7 +107,7 @@ async def debug_allowlist() -> dict:
 async def debug_suggest_start_url(
     prompt: str = Query(..., min_length=1),
 ) -> dict:
-    """Chapter 7: keyword-based start URL hint (all suggestions are allowlisted)."""
+    """Suggest an allowlisted start URL from prompt keywords."""
     hint = suggest_start_url(prompt)
     if hint is None:
         return {"suggestion": None}
@@ -127,5 +121,5 @@ async def debug_suggest_start_url(
 
 @router.get("/tracing")
 async def debug_tracing() -> dict:
-    """Chapter 9: LangSmith configuration summary (no secrets)."""
+    """LangSmith tracing status (no secrets returned)."""
     return tracing_status()

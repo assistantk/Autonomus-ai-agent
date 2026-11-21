@@ -27,8 +27,30 @@ export function useRuntimeSettings(disabled?: boolean) {
   }, []);
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const data = await fetchRuntimeSettings();
+        if (!cancelled) {
+          setSettings(data);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          const raw = err instanceof Error ? err.message : String(err);
+          setError(humanizeRunMessage(raw, alerts.networkError));
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const patch = useCallback(
     async (partial: { agent_max_steps?: number; headless?: boolean }) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useRuntimeSettings } from "@/hooks/useRuntimeSettings";
 import { Label } from "@/components/ui/label";
@@ -15,26 +15,23 @@ type RuntimeSettingsPanelProps = {
 
 export function RuntimeSettingsPanel({ disabled, className }: RuntimeSettingsPanelProps) {
   const { settings, loading, saving, error, patch } = useRuntimeSettings(disabled);
-  const [maxStepsInput, setMaxStepsInput] = useState("");
+  const [maxStepsDraft, setMaxStepsDraft] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (settings) {
-      setMaxStepsInput(String(settings.agent_max_steps));
-    }
-  }, [settings?.agent_max_steps, settings]);
+  const maxStepsValue =
+    maxStepsDraft ?? (settings ? String(settings.agent_max_steps) : "");
 
   const showBrowser = settings ? !settings.headless : false;
 
   const commitMaxSteps = () => {
-    const parsed = Number.parseInt(maxStepsInput, 10);
+    const parsed = Number.parseInt(maxStepsValue, 10);
     if (!Number.isFinite(parsed) || parsed < 1 || parsed > 50) {
-      if (settings) {
-        setMaxStepsInput(String(settings.agent_max_steps));
-      }
+      setMaxStepsDraft(null);
       return;
     }
     if (settings && parsed !== settings.agent_max_steps) {
-      void patch({ agent_max_steps: parsed });
+      void patch({ agent_max_steps: parsed }).then(() => setMaxStepsDraft(null));
+    } else {
+      setMaxStepsDraft(null);
     }
   };
 
@@ -61,10 +58,10 @@ export function RuntimeSettingsPanel({ disabled, className }: RuntimeSettingsPan
               min={1}
               max={50}
               inputMode="numeric"
-              value={maxStepsInput}
+              value={maxStepsValue}
               disabled={disabled || saving}
               className="h-8 text-sm"
-              onChange={(e) => setMaxStepsInput(e.target.value)}
+              onChange={(e) => setMaxStepsDraft(e.target.value)}
               onBlur={() => commitMaxSteps()}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {

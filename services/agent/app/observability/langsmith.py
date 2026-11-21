@@ -1,4 +1,4 @@
-"""LangSmith env wiring (PRD §6, Chapter 9)."""
+"""Apply LangSmith tracing environment variables at process startup."""
 
 import os
 

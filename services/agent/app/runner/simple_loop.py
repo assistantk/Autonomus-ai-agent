@@ -16,10 +16,7 @@ async def run_simple_loop(
     start_url: str,
     max_steps: int | None = None,
 ) -> RunSyncResponse:
-    """
-    Thought → Action → Observation loop without LangGraph (Chapter 5).
-    Keeps one browser tab open for the whole run.
-    """
+    """Blocking thought → action → observation loop without LangGraph (single browser tab)."""
     limit = max_steps if max_steps is not None else runtime_settings.agent_max_steps
     steps: list[StepRecord] = []
     status = "max_steps_reached"

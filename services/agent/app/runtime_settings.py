@@ -1,4 +1,4 @@
-"""In-process overrides for UI-tunable agent settings (Chapter 16)."""
+"""Runtime overrides for max steps and headless mode (from the dashboard API)."""
 
 from dataclasses import dataclass
 

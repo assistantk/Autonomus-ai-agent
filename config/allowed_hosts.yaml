@@ -1,4 +1,4 @@
-# Host allowlist for agent navigation (PRD §8.2).
+# Host allowlist for agent navigation.
 # Hostname must match an entry exactly or be a subdomain of an entry (e.g. en.wikipedia.org → wikipedia.org).
 
 hosts:

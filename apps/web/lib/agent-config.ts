@@ -1,5 +1,3 @@
-/** Agent API base URL (Chapter 12). */
-
 export function getAgentBaseUrl(): string {
   const fromEnv = process.env.NEXT_PUBLIC_AGENT_URL?.replace(/\/$/, "");
   if (fromEnv) {

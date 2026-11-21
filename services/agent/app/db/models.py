@@ -7,7 +7,6 @@ class Base(DeclarativeBase):
 
 
 class TaskRecord(Base):
-    """Persisted async task (Chapter 13)."""
 
     __tablename__ = "tasks"
 
