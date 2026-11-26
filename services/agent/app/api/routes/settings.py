@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, Request
 
+from app.config import get_groq_api_key
 from app.runtime_settings import runtime_settings
 from app.schemas.runtime_settings import RuntimeSettingsResponse, UpdateRuntimeSettingsRequest
 from app.tasks.store import task_store
@@ -20,6 +21,7 @@ def _to_response() -> RuntimeSettingsResponse:
         agent_max_steps=snap.agent_max_steps,
         headless=snap.headless,
         env_defaults=snap.env_defaults,
+        has_groq_api_key=bool(get_groq_api_key()),
     )
 
 

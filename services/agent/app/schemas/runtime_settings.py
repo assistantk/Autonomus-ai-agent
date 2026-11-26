@@ -11,6 +11,10 @@ class RuntimeSettingsResponse(BaseModel):
         default=True,
         description="LLM and observability keys are configured via env only.",
     )
+    has_groq_api_key: bool = Field(
+        default=False,
+        description="True when GROQ_API_KEY is configured and available.",
+    )
 
 
 class UpdateRuntimeSettingsRequest(BaseModel):

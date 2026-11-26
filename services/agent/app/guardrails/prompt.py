@@ -18,7 +18,9 @@ _RESEARCH_HINT = re.compile(
     r"(find|search|list|compare|best|top|under|price|link|links|book|books|laptop|phone|"
     r"headline|news|hotel|flight|review|recommend|suggest|summarize|explain|facts|"
     r"what is|who is|tell me about|give me|show me|options|products|"
-    r"پیدا|جستجو|لیست|مقایسه|لینک|کتاب|اخبار|هتل|پرواز|پیشنهاد|معرفی|توضیح|بگو|پیدا کن)",
+    r"movie|movies|film|films|show|shows|series|anime|actor|actress|cast|director|cinema|"
+    r"travel|ticket|tickets|stay|cheap|rating|ratings|"
+    r"پیدا|جستجو|لیست|مقایسه|لینک|کتاب|اخبار|هتل|پرواز|پیشنهاد|معرفی|توضیح|بگو|پیدا کن|فیلم|سریال)",
     re.IGNORECASE | re.UNICODE,
 )
 

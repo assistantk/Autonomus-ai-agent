@@ -7,8 +7,13 @@ from pathlib import Path
 from playwright.async_api import Browser, Page, Playwright, async_playwright
 
 from app.config import settings
-from app.runtime_settings import runtime_settings
 from app.observe.page_snapshot import build_page_snapshot
+from app.runtime_settings import runtime_settings
+
+DEFAULT_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
 
 
 class BrowserManager:
@@ -48,12 +53,17 @@ class BrowserManager:
             msg = "Browser is not started"
             raise RuntimeError(msg)
 
-        page = await self._browser.new_page()
+        context = await self._browser.new_context(
+            user_agent=DEFAULT_USER_AGENT,
+            viewport={"width": 1280, "height": 800},
+            locale="en-US",
+        )
+        page = await context.new_page()
         try:
             await page.goto(url, wait_until="domcontentloaded", timeout=settings.navigation_timeout_ms)
             yield page
         finally:
-            await page.close()
+            await context.close()
 
     async def navigate_and_extract(self, url: str, snippet_length: int = 500) -> dict[str, str]:
         """Open URL in a fresh tab and return title, final URL, and body text snippet."""

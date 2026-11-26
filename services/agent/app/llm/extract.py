@@ -1,5 +1,6 @@
-from langchain_core.messages import HumanMessage, SystemMessage
 from urllib.parse import urlparse
+
+from langchain_core.messages import HumanMessage, SystemMessage
 
 from app.llm.client import _chat_model, _trim_snapshot
 from app.llm.structured import invoke_structured

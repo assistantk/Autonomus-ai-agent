@@ -2,13 +2,18 @@ import asyncio
 from typing import Any
 from urllib.parse import quote_plus, urljoin, urlparse
 
-from playwright.async_api import Page, TimeoutError as PlaywrightTimeoutError
+from playwright.async_api import Page
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
 from app.browser.page_utils import is_navigation_context_error, wait_for_page_stable
 from app.browser.snapshot_refs import RESOLVE_REF_ELEMENT_JS
 from app.config import settings
 from app.schemas.action import ActionType, AgentAction
-from app.security.allowlist import AllowlistViolationError, assert_page_allowed, validate_url_allowed
+from app.security.allowlist import (
+    AllowlistViolationError,
+    assert_page_allowed,
+    validate_url_allowed,
+)
 
 
 async def _resolve_element(page: Page, ref: int) -> Any:
@@ -66,7 +71,7 @@ async def _scroll_element_into_view(element) -> None:
             }""",
         )
         await asyncio.sleep(0.2)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         if not is_navigation_context_error(exc):
             raise
 
@@ -119,7 +124,7 @@ async def _perform_click(page: Page, element, *, pending_href: str | None) -> st
         except PlaywrightTimeoutError:
             # Click ran but no full navigation (e.g. in-page UI).
             pass
-        except Exception as nav_exc:  # noqa: BLE001
+        except Exception as nav_exc:
             if is_navigation_context_error(nav_exc):
                 await wait_for_page_stable(page)
                 return
@@ -136,7 +141,7 @@ async def _perform_click(page: Page, element, *, pending_href: str | None) -> st
         try:
             await _click_once(force=True)
             return "clicked_forced"
-        except Exception:  # noqa: BLE001
+        except Exception:
             if pending_href:
                 absolute = urljoin(page.url, pending_href)
                 if absolute.startswith("http"):
@@ -189,6 +194,12 @@ async def _search_via_url(page: Page, query: str) -> bool:
     if "newegg." in host:
         await _navigate_allowlisted(page, f"https://{host}/p/pl?d={q}")
         return True
+    if "rottentomatoes." in host:
+        await _navigate_allowlisted(page, f"https://{host}/search?search={q}")
+        return True
+    if "imdb." in host:
+        await _navigate_allowlisted(page, f"https://{host}/find/?q={q}&s=tt")
+        return True
     return False
 
 
@@ -200,7 +211,7 @@ async def _perform_type(page: Page, element, text: str) -> str:
             return "search_via_url"
         try:
             await element.click(timeout=5_000)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             if not is_navigation_context_error(exc):
                 raise
         await page.keyboard.type(text, delay=20)

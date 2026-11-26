@@ -26,7 +26,7 @@ export function SiteFooter({ tone = "light" }: SiteFooterProps) {
         </div>
         <div className="flex flex-wrap gap-6 text-sm font-medium">
           <Link
-            href="https://github.com"
+            href="https://github.com/AliSadeghi-dev/Autonomous-Web-Agent"
             className={
               isDark
                 ? "text-zinc-400 underline-offset-4 transition hover:text-white hover:underline"
@@ -38,12 +38,14 @@ export function SiteFooter({ tone = "light" }: SiteFooterProps) {
             GitHub
           </Link>
           <a
-            href="#"
+            href="https://github.com/AliSadeghi-dev/Autonomous-Web-Agent#readme"
             className={
               isDark
                 ? "text-zinc-400 underline-offset-4 transition hover:text-white hover:underline"
                 : "text-zinc-700 underline-offset-4 hover:underline"
             }
+            target="_blank"
+            rel="noopener noreferrer"
           >
             Documentation
           </a>

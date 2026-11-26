@@ -67,6 +67,8 @@ export const runStage = {
 } as const;
 
 export const alerts = {
+  groqKeyMissing:
+    "GROQ_API_KEY is not configured. Please add your Groq API key to services/agent/.env to enable searching.",
   partialTitle: "Here’s what we found so far",
   partialDefault:
     "We stopped early but saved useful links from the last page. You can run again for more.",
@@ -94,6 +96,14 @@ export function humanizeRunMessage(raw: string | null | undefined, fallback: str
     return fallback;
   }
   const lower = raw.toLowerCase();
+  if (
+    lower.includes("groq_api_key") ||
+    lower.includes("groq api key") ||
+    lower.includes("api key is not configured") ||
+    lower.includes("api_key is not configured")
+  ) {
+    return alerts.groqKeyMissing;
+  }
   if (lower.includes("prompt_not_actionable") || lower.includes("not a search request")) {
     return alerts.notASearch;
   }

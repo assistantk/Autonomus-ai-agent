@@ -80,11 +80,11 @@ WORKFLOW_TOOLS: tuple[WorkflowTool, ...] = (
     WorkflowTool(
         id="entertainment",
         label="Movies & shows",
-        description="Ratings, cast notes, links to IMDb or review pages.",
+        description="Ratings, cast notes, and links on Rotten Tomatoes.",
         example_prompt="Find highly rated sci-fi series from the last five years.",
-        start_url="https://www.imdb.com/",
-        sources=("IMDb", "Rotten Tomatoes"),
-        instructions="Entertainment lookup. Return title, short note, and review or info links.",
+        start_url="https://www.rottentomatoes.com/",
+        sources=("Rotten Tomatoes",),
+        instructions="Entertainment lookup. Search and browse Rotten Tomatoes for movie and show details. Use done once relevant titles are found.",
     ),
     WorkflowTool(
         id="reviews",
@@ -157,6 +157,11 @@ def _travel_start_url(user_prompt: str, default_flights_url: str) -> str:
     return default_flights_url
 
 
+def _entertainment_search_url(user_prompt: str) -> str:
+    query = _search_query(user_prompt, default="movies")
+    return f"https://www.rottentomatoes.com/search?search={quote_plus(query)}"
+
+
 def resolve_workflow_run(workflow_id: str, user_prompt: str) -> tuple[str, str]:
     """
     Return (allowlisted start_url, agent prompt with workflow context).
@@ -177,6 +182,8 @@ def resolve_workflow_run(workflow_id: str, user_prompt: str) -> tuple[str, str]:
         start_url = _bestbuy_search_url(user_prompt)
     elif tool.id == "travel":
         start_url = _travel_start_url(user_prompt, tool.start_url)
+    elif tool.id == "entertainment":
+        start_url = _entertainment_search_url(user_prompt)
 
     enriched = (
         f"Workflow: {tool.label}\n"

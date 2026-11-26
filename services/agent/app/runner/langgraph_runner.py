@@ -7,9 +7,9 @@ from app.agent.state import AgentState
 from app.browser.manager import BrowserManager
 from app.browser.wikipedia_helpers import bootstrap_wikipedia, reveal_reading_sections
 from app.config import settings
-from app.runtime_settings import runtime_settings
 from app.observe.page_snapshot import build_page_snapshot
 from app.runner.results import build_run_response
+from app.runtime_settings import runtime_settings
 from app.schemas.action import ActionType, AgentAction
 from app.schemas.tasks import RunSyncResponse
 from app.tasks.event_bus import TaskEventBus
@@ -143,6 +143,14 @@ async def run_langgraph_task(
                 "System: Wikipedia search was already resolved — you are on an article page. "
                 "Do not navigate back to Special:Search. Use done when Further reading / "
                 "Bibliography links answer the question."
+            )
+        elif workflow_id == "entertainment":
+            run_prompt = (
+                f"{prompt}\n\n"
+                "System: Entertainment search results are already displayed on Rotten Tomatoes. "
+                "Review the movie or TV show titles and links. "
+                "You may click one relevant title to view details, or choose 'done' if relevant titles and links are visible. "
+                "Stay on Rotten Tomatoes; do not navigate to external sites."
             )
         loop_state["prompt"] = run_prompt
 

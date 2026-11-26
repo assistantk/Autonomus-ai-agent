@@ -1,12 +1,14 @@
+import logging
+
 from app.browser.executor import execute_action
 from app.browser.manager import BrowserManager
 from app.config import settings
-from app.runtime_settings import runtime_settings
 from app.llm.client import propose_next_action
-from app.observe.page_snapshot import build_page_snapshot
-from app.schemas.action import ActionType, AgentAction
 from app.llm.extract import extract_recommendations
+from app.observe.page_snapshot import build_page_snapshot
 from app.runner.results import build_run_response
+from app.runtime_settings import runtime_settings
+from app.schemas.action import ActionType, AgentAction
 from app.schemas.tasks import RunSyncResponse, StepRecord
 
 
@@ -76,8 +78,8 @@ async def run_simple_loop(
             )
             items_raw = [i.model_dump(mode="json") for i in ext.items]
             sources_used = ext.sources_used
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception:
+            logging.getLogger(__name__).debug("Extraction failed in simple_loop", exc_info=True)
 
     return build_run_response(
         status=status,

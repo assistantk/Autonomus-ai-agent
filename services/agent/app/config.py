@@ -1,3 +1,5 @@
+import os
+from contextlib import suppress
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -11,6 +13,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=(
             str(REPO_ROOT / ".env"),
+            str(REPO_ROOT / "services" / "agent" / ".env"),
             str(Path(".env")),
         ),
         env_file_encoding="utf-8",
@@ -45,6 +48,29 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+
+def get_groq_api_key() -> str:
+    """Return the active Groq API key, checking settings, env, and .env files."""
+    if settings.groq_api_key and settings.groq_api_key.strip():
+        return settings.groq_api_key.strip()
+    key = os.environ.get("GROQ_API_KEY")
+    if key and key.strip():
+        return key.strip()
+    for env_path in (
+        REPO_ROOT / "services" / "agent" / ".env",
+        REPO_ROOT / ".env",
+        Path(".env"),
+    ):
+        if env_path.is_file():
+            with suppress(OSError, ValueError):
+                from dotenv import dotenv_values
+
+                vals = dotenv_values(env_path)
+                val = vals.get("GROQ_API_KEY")
+                if val and str(val).strip():
+                    return str(val).strip()
+    return ""
 
 
 def _bootstrap_observability() -> None:

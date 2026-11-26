@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import suppress
 
 from playwright.async_api import Page
 
@@ -24,14 +25,10 @@ def is_navigation_context_error(exc: BaseException) -> bool:
 
 async def wait_for_page_stable(page: Page) -> None:
     """Best-effort wait after goto/click/submit before DOM scripts run."""
-    try:
+    with suppress(Exception):
         await page.wait_for_load_state("domcontentloaded", timeout=settings.navigation_timeout_ms)
-    except Exception:  # noqa: BLE001
-        pass
-    try:
+    with suppress(Exception):
         await page.wait_for_load_state("load", timeout=5_000)
-    except Exception:  # noqa: BLE001
-        pass
     await asyncio.sleep(0.12)
 
 
@@ -41,7 +38,7 @@ async def retry_page_evaluate(page: Page, script: str, arg: object, *, attempts:
         try:
             await wait_for_page_stable(page)
             return await page.evaluate(script, arg)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             last_error = exc
             if is_navigation_context_error(exc) and attempt + 1 < attempts:
                 await asyncio.sleep(0.25 * (attempt + 1))

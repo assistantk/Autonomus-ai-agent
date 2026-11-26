@@ -47,6 +47,7 @@ export type RuntimeSettings = {
   headless: boolean;
   env_defaults: boolean;
   api_keys_in_env: boolean;
+  has_groq_api_key?: boolean;
 };
 
 export type RunPhase =

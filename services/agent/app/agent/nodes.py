@@ -1,16 +1,18 @@
+import contextlib
+
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
 from playwright.async_api import Page
 
+from app.agent.state import AgentState
 from app.browser.executor import execute_action
 from app.browser.page_utils import is_navigation_context_error, wait_for_page_stable
 from app.config import settings
+from app.guardrails.prompt import USER_MESSAGE, PromptGuardrailError, assert_actionable_prompt
 from app.llm.client import _chat_model, propose_next_action
 from app.observe.page_snapshot import build_page_observation
 from app.schemas.action import ActionType, AgentAction
 from app.schemas.tasks import StepRecord
-from app.agent.state import AgentState
-from app.guardrails.prompt import PromptGuardrailError, USER_MESSAGE, assert_actionable_prompt
 
 
 async def guardrail_node(state: AgentState) -> dict:
@@ -113,6 +115,16 @@ def _click_streak(steps: list, ref: int) -> int:
 
 
 async def act_node(state: AgentState) -> dict:
+    curr_title = (state.get("current_title") or "").lower()
+    if any(m in curr_title for m in ("confirm you are human", "human verification", "robot check", "captcha")):
+        return {
+            "proposed_action": AgentAction(
+                thought="Page requires human verification or CAPTCHA; stopping automation.",
+                action_type=ActionType.NEED_HUMAN,
+                reason="Encountered bot detection challenge.",
+            ).model_dump(mode="json"),
+        }
+
     steps = list(state.get("steps") or [])
     if _action_streak(steps, ActionType.SCROLL) >= 2:
         return {
@@ -131,20 +143,20 @@ async def act_node(state: AgentState) -> dict:
         last = steps[-1]
         if last.proposed_action.action_type == ActionType.CLICK and last.proposed_action.ref is not None:
             ref = last.proposed_action.ref
-            if _click_streak(steps, ref) >= 2:
+            if _click_streak(steps, ref) >= 1:
                 stuck_note = (
-                    f"\n\nSystem: You already clicked ref {ref} multiple times without progress. "
-                    "Use scroll, a different ref, navigate with a full https URL from an href, or done."
+                    f"\n\nSystem: You already clicked ref {ref} in the previous step. "
+                    "Do NOT click ref {ref} again. Choose another result link, scroll to reveal more, or use done if answers are visible."
                 )
     proposed = await propose_next_action(goal, state["snapshot_text"] + stuck_note)
     if (
         proposed.action_type == ActionType.CLICK
         and proposed.ref is not None
-        and _click_streak(steps, proposed.ref) >= 2
+        and _click_streak(steps, proposed.ref) >= 1
     ):
         proposed = AgentAction(
-            thought="Repeating the same click did not help; scrolling to reveal more content.",
-            action_type=ActionType.SCROLL,
+            thought="Repeating the same click did not help; finishing with current page results.",
+            action_type=ActionType.DONE,
         )
     return {"proposed_action": proposed.model_dump(mode="json")}
 
@@ -257,29 +269,59 @@ async def extract_node(state: AgentState) -> dict:
     from app.llm.extract import extract_recommendations
     from app.schemas.recommendation import RecommendationItem
 
-    try:
+    def _is_bot_title(t: str) -> bool:
+        low = t.lower()
+        return any(b in low for b in ("confirm you are human", "human verification", "robot check", "captcha", "access denied"))
+
+    with contextlib.suppress(Exception):
         extraction = await extract_recommendations(
             state["prompt"],
             state.get("snapshot_text") or "",
             page_url=state.get("current_url") or state["start_url"],
         )
-        return {
-            "items": [item.model_dump(mode="json") for item in extraction.items],
-            "sources_used": extraction.sources_used,
-        }
-    except Exception:  # noqa: BLE001
-        page_url = state.get("current_url") or state["start_url"]
-        host = urlparse(page_url).hostname
-        fallback = RecommendationItem(
-            title=state.get("current_title") or "Result",
-            url=page_url,
-            summary=state.get("message"),
-            source_site=host,
+        valid_items = [it for it in extraction.items if not _is_bot_title(it.title)]
+        if valid_items:
+            return {
+                "items": [item.model_dump(mode="json") for item in valid_items],
+                "sources_used": extraction.sources_used,
+            }
+
+    # Fallback: gather valid visited steps from history
+    collected_items: list[RecommendationItem] = []
+    seen_urls: set[str] = set()
+    for rec in reversed(state.get("steps") or []):
+        t = (rec.page_title or "").strip()
+        u = (rec.page_url or "").strip()
+        if not t or not u or _is_bot_title(t) or u in seen_urls:
+            continue
+        seen_urls.add(u)
+        h = urlparse(u).hostname
+        collected_items.append(
+            RecommendationItem(
+                title=t.replace(" | Rotten Tomatoes", "").replace(" - Wikipedia", "").strip(),
+                url=u,
+                summary=rec.proposed_action.thought or state.get("message"),
+                source_site=h,
+            )
         )
+    if collected_items:
         return {
-            "items": [fallback.model_dump(mode="json")],
-            "sources_used": [host] if host else [],
+            "items": [it.model_dump(mode="json") for it in collected_items[:5]],
+            "sources_used": sorted({it.source_site for it in collected_items if it.source_site}),
         }
+
+    page_url = state.get("current_url") or state["start_url"]
+    host = urlparse(page_url).hostname
+    fallback = RecommendationItem(
+        title=state.get("current_title") or "Result",
+        url=page_url,
+        summary=state.get("message"),
+        source_site=host,
+    )
+    return {
+        "items": [fallback.model_dump(mode="json")],
+        "sources_used": [host] if host else [],
+    }
 
 
 async def complete_node(state: AgentState) -> dict:

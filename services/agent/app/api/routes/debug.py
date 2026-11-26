@@ -3,12 +3,12 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from app.browser.executor import execute_action
 from app.config import settings
 from app.llm.client import propose_next_action
+from app.observability.langsmith import tracing_status
 from app.observe.page_snapshot import build_page_snapshot
 from app.schemas.debug import NavigateRequest, NavigateResponse
 from app.schemas.one_step import OneStepRequest, OneStepResponse
 from app.schemas.snapshot import PageSnapshotResponse
 from app.security.allowlist import assert_url_allowed, load_allowed_hosts
-from app.observability.langsmith import tracing_status
 from app.security.domain_router import suggest_start_url
 
 router = APIRouter(prefix="/debug", tags=["debug"])
@@ -54,7 +54,7 @@ async def debug_one_step(body: OneStepRequest, request: Request) -> OneStepRespo
                 proposed = await propose_next_action(body.prompt, snapshot["snapshot_text"])
             except RuntimeError as exc:
                 raise HTTPException(status_code=503, detail=str(exc)) from exc
-            except Exception as exc:  # noqa: BLE001 — Groq / LangChain errors
+            except Exception as exc:
                 detail = str(exc)
                 if "model" in detail.lower() and "not" in detail.lower():
                     detail = (
@@ -83,7 +83,7 @@ async def debug_one_step(body: OneStepRequest, request: Request) -> OneStepRespo
             )
     except HTTPException:
         raise
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 

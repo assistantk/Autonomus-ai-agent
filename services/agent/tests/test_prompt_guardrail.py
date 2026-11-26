@@ -26,6 +26,9 @@ def test_rejects_chitchat(prompt: str) -> None:
         "List three facts about Python with Wikipedia links",
         "پیدا کن کتاب‌های جاوااسکریپت با لینک",
         "What is Tesla?",
+        "movies",
+        "top horror movies",
+        "sci-fi series",
     ],
 )
 def test_allows_research_prompts(prompt: str) -> None:

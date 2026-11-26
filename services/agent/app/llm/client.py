@@ -1,7 +1,7 @@
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
 
-from app.config import settings
+from app.config import get_groq_api_key, settings
 from app.llm.structured import invoke_structured
 from app.schemas.action import AgentAction
 
@@ -30,16 +30,19 @@ Rules:
 - Prefer the smallest safe step (one click or one field) per turn.
 - For Wikipedia / in-page section links (href starting with #), prefer scroll instead of click.
 - Never repeat the same ref click more than once; switch strategy or use done.
+- Never click accessibility skips, cookie banners, or login/signup links.
+- On search result pages, media listings, or article pages that show relevant titles/items answering the user goal, prefer "done" directly.
 - Use navigate with a full https URL from the snapshot when a link href is known.
 """
 
 
 
 def _require_api_key() -> str:
-    if not settings.groq_api_key:
+    key = get_groq_api_key()
+    if not key:
         msg = "GROQ_API_KEY is not configured"
         raise RuntimeError(msg)
-    return settings.groq_api_key
+    return key
 
 
 def _chat_model(*, json_object: bool = False) -> ChatGroq:

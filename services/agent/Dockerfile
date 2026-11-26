@@ -20,7 +20,8 @@ COPY config /app/config
 
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --upgrade pip && \
-    pip install .
+    pip install . && \
+    playwright install chromium
 
 RUN mkdir -p /data/snapshots
 

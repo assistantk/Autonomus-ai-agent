@@ -11,13 +11,12 @@ def apply_langsmith_env() -> None:
 
     LangChain reads LANGSMITH_* at runtime; no custom metrics server in v1.
     """
-    if not settings.langsmith_tracing:
+    if not settings.langsmith_tracing or not settings.langsmith_api_key:
         os.environ.pop("LANGSMITH_TRACING", None)
         return
 
     os.environ["LANGSMITH_TRACING"] = "true"
-    if settings.langsmith_api_key:
-        os.environ["LANGSMITH_API_KEY"] = settings.langsmith_api_key
+    os.environ["LANGSMITH_API_KEY"] = settings.langsmith_api_key
     if settings.langsmith_project:
         os.environ["LANGSMITH_PROJECT"] = settings.langsmith_project
         os.environ["LANGCHAIN_PROJECT"] = settings.langsmith_project

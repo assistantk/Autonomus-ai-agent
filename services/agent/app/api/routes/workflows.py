@@ -1,8 +1,12 @@
 from fastapi import APIRouter, HTTPException
 
-from app.schemas.workflow import ResolvedWorkflowResponse, WorkflowListResponse, WorkflowToolResponse
-from app.security.allowlist import assert_url_allowed
 from app.config import settings
+from app.schemas.workflow import (
+    ResolvedWorkflowResponse,
+    WorkflowListResponse,
+    WorkflowToolResponse,
+)
+from app.security.allowlist import assert_url_allowed
 from app.workflows.registry import get_workflow_tool, list_workflow_tools, resolve_workflow_run
 
 router = APIRouter(prefix="/workflows", tags=["workflows"])

@@ -4,9 +4,8 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request
 from fastapi.responses import Response, StreamingResponse
 
 from app.artifacts.export import export_csv, export_json, export_markdown
-from app.config import settings
+from app.config import get_groq_api_key, settings
 from app.runner.langgraph_runner import run_langgraph_task
-from app.workflows.registry import resolve_workflow_run
 from app.runner.simple_loop import run_simple_loop
 from app.schemas.async_task import (
     CreateTaskRequest,
@@ -16,13 +15,14 @@ from app.schemas.async_task import (
     TaskStatusResponse,
     TaskSummary,
 )
-from app.tasks.models import TaskEntry
 from app.schemas.tasks import RunSyncRequest, RunSyncResponse
 from app.security.allowlist import assert_url_allowed
 from app.streaming.sse import sse_stream
 from app.tasks.event_bus import TaskEventBus
+from app.tasks.models import TaskEntry
 from app.tasks.run_control import run_control
 from app.tasks.store import task_store
+from app.workflows.registry import resolve_workflow_run
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
@@ -101,6 +101,12 @@ async def create_task(
     else:
         start_url = str(body.start_url)
         agent_prompt = body.prompt
+
+    if not get_groq_api_key():
+        raise HTTPException(
+            status_code=503,
+            detail="GROQ_API_KEY is not configured. Please add your Groq API key to services/agent/.env",
+        )
 
     assert_url_allowed(start_url, settings.allowlist_path)
     entry = task_store.create(
@@ -314,6 +320,12 @@ async def get_task(task_id: str) -> TaskStatusResponse:
 async def tasks_run_sync(body: RunSyncRequest, request: Request) -> RunSyncResponse:
     """Blocking simple loop runner (debug). Waits until the run finishes."""
     start_url = str(body.start_url)
+    if not get_groq_api_key():
+        raise HTTPException(
+            status_code=503,
+            detail="GROQ_API_KEY is not configured. Please add your Groq API key to services/agent/.env",
+        )
+
     assert_url_allowed(start_url, settings.allowlist_path)
     manager = request.app.state.browser_manager
 
@@ -326,5 +338,5 @@ async def tasks_run_sync(body: RunSyncRequest, request: Request) -> RunSyncRespo
         )
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc

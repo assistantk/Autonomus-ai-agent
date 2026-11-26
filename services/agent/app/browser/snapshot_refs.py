@@ -1,22 +1,53 @@
 """Shared ref indexing for snapshots and click execution."""
 
-# Keep in sync: snapshot listing and Playwright ref resolution use this script.
+# Keep in sync: snapshot listing and Playwright ref resolution use this logic.
 EXTRACT_INTERACTABLES_JS = """
 (maxRefs) => {
   const skipPhrases = [
     'jump to content',
+    'skip to content',
+    'skip to main content',
+    'skip to page content',
+    'skip navigation',
+    'skip to search',
     'main menu',
     'donate',
     'create account',
     'log in',
+    'sign in',
+    'sign up',
+    'login/signup',
     'search wikipedia',
     'personal tools',
     'toggle the table of contents',
+    'privacy policy',
+    'terms of use',
+    'terms of service',
+    'terms and conditions',
+    'cookie policy',
+    'manage cookies',
+    'accept cookies',
+    'accept all',
+    'do not sell',
   ];
 
-  const shouldSkip = (label) => {
+  const getLabel = (el) => {
+    let t = (el.innerText || el.getAttribute('aria-label') ||
+      el.getAttribute('title') || el.getAttribute('placeholder') || el.getAttribute('name') || '').trim();
+    if (!t && el.tagName.toLowerCase() === 'a') {
+      const img = el.querySelector('img');
+      if (img) {
+        t = (img.getAttribute('alt') || img.getAttribute('title') || '').trim();
+      }
+    }
+    return t;
+  };
+
+  const shouldSkip = (label, href) => {
     const t = (label || '').toLowerCase().trim();
-    if (!t) return false;
+    const h = (href || '').toLowerCase().trim();
+    if (h.includes('#main') || h.includes('#content') || h.includes('#skip')) return true;
+    if (!t) return true;
     return skipPhrases.some((p) => t.includes(p));
   };
 
@@ -36,9 +67,9 @@ EXTRACT_INTERACTABLES_JS = """
     if (style.visibility === 'hidden' || style.display === 'none') return false;
     const rect = el.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return false;
-    const text = (el.innerText || el.getAttribute('aria-label') ||
-      el.getAttribute('placeholder') || el.getAttribute('name') || '').trim();
-    if (shouldSkip(text)) return false;
+    const href = el.href || el.getAttribute('href') || '';
+    const text = getLabel(el);
+    if (shouldSkip(text, href)) return false;
     return true;
   });
 
@@ -69,8 +100,7 @@ EXTRACT_INTERACTABLES_JS = """
 
   return ordered.slice(0, maxRefs).map((el, index) => {
     const tag = el.tagName.toLowerCase();
-    const text = (el.innerText || el.getAttribute('aria-label') ||
-      el.getAttribute('placeholder') || el.getAttribute('name') || '').trim();
+    const text = getLabel(el);
     const href = el.href || el.getAttribute('href') || null;
     let role = el.getAttribute('role') || tag;
     if (tag === 'a' && href) role = 'link';
@@ -91,18 +121,49 @@ RESOLVE_REF_ELEMENT_JS = """
 ([ref, maxRefs]) => {
   const skipPhrases = [
     'jump to content',
+    'skip to content',
+    'skip to main content',
+    'skip to page content',
+    'skip navigation',
+    'skip to search',
     'main menu',
     'donate',
     'create account',
     'log in',
+    'sign in',
+    'sign up',
+    'login/signup',
     'search wikipedia',
     'personal tools',
     'toggle the table of contents',
+    'privacy policy',
+    'terms of use',
+    'terms of service',
+    'terms and conditions',
+    'cookie policy',
+    'manage cookies',
+    'accept cookies',
+    'accept all',
+    'do not sell',
   ];
 
-  const shouldSkip = (label) => {
+  const getLabel = (el) => {
+    let t = (el.innerText || el.getAttribute('aria-label') ||
+      el.getAttribute('title') || el.getAttribute('placeholder') || el.getAttribute('name') || '').trim();
+    if (!t && el.tagName.toLowerCase() === 'a') {
+      const img = el.querySelector('img');
+      if (img) {
+        t = (img.getAttribute('alt') || img.getAttribute('title') || '').trim();
+      }
+    }
+    return t;
+  };
+
+  const shouldSkip = (label, href) => {
     const t = (label || '').toLowerCase().trim();
-    if (!t) return false;
+    const h = (href || '').toLowerCase().trim();
+    if (h.includes('#main') || h.includes('#content') || h.includes('#skip')) return true;
+    if (!t) return true;
     return skipPhrases.some((p) => t.includes(p));
   };
 
@@ -122,9 +183,9 @@ RESOLVE_REF_ELEMENT_JS = """
     if (style.visibility === 'hidden' || style.display === 'none') return false;
     const rect = el.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return false;
-    const text = (el.innerText || el.getAttribute('aria-label') ||
-      el.getAttribute('placeholder') || el.getAttribute('name') || '').trim();
-    if (shouldSkip(text)) return false;
+    const href = el.href || el.getAttribute('href') || '';
+    const text = getLabel(el);
+    if (shouldSkip(text, href)) return false;
     return true;
   });
 

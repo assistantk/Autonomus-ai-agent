@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field, HttpUrl, field_validator
 
-from app.security.allowlist import validate_url_allowed
 from app.config import settings
+from app.security.allowlist import validate_url_allowed
 
 
 class RecommendationItem(BaseModel):

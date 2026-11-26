@@ -1,10 +1,11 @@
-from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import debug, settings as settings_routes, tasks, workflows
+from app.api.routes import debug, tasks, workflows
+from app.api.routes import settings as settings_routes
 from app.browser.manager import BrowserManager
 from app.config import settings
 from app.db.session import init_database
@@ -44,10 +45,13 @@ app.include_router(settings_routes.router)
 @app.get("/health")
 async def health() -> dict[str, str | bool | dict[str, str | bool]]:
     """Liveness check for the agent API."""
+    from app.config import get_groq_api_key
+
     trace = tracing_status()
     return {
         "status": "ok",
         "browser": "up" if browser_manager.is_running else "down",
+        "groq_configured": bool(get_groq_api_key()),
         "langsmith": trace,
     }
 

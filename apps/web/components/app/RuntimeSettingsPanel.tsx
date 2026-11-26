@@ -91,6 +91,20 @@ export function RuntimeSettingsPanel({ disabled, className }: RuntimeSettingsPan
             </span>
           </label>
 
+          {settings.has_groq_api_key ? (
+            <div className="flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400">
+              <span className="size-1.5 rounded-full bg-emerald-500" />
+              <span>Groq API Key: configured</span>
+            </div>
+          ) : (
+            <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-700 dark:text-amber-400">
+              <p className="font-semibold">GROQ_API_KEY missing</p>
+              <p className="mt-0.5 text-muted-foreground">
+                Add your API key to <code className="font-mono text-[10px]">services/agent/.env</code>
+              </p>
+            </div>
+          )}
+
           <p className="text-[11px] text-muted-foreground">{settingsCopy.keysNote}</p>
         </div>
       )}

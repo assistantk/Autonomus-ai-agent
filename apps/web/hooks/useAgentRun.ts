@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { cancelTask, createTask, resumeTask, taskStreamUrl } from "@/lib/agent-api";
 import type {
@@ -35,6 +35,8 @@ export function useAgentRun() {
     eventSourceRef.current?.close();
     eventSourceRef.current = null;
   }, []);
+
+  useEffect(() => () => closeStream(), [closeStream]);
 
   const reset = useCallback(() => {
     closeStream();
@@ -156,12 +158,20 @@ export function useAgentRun() {
         }
       };
 
-      const onError = (event: MessageEvent) => {
-        const data = JSON.parse(event.data) as { message?: string };
-        const message = humanizeRunMessage(data.message, alerts.unknownError);
-        setRunError(message);
-        setPhase("failed");
-        appendTimeline({ id: nextId(), kind: "error", message, at: Date.now() });
+      const onError = (event: Event) => {
+        const raw = "data" in event ? (event as MessageEvent).data : undefined;
+        if (typeof raw !== "string" || !raw.trim()) {
+          return;
+        }
+        try {
+          const data = JSON.parse(raw) as { message?: string };
+          const message = humanizeRunMessage(data.message, alerts.unknownError);
+          setRunError(message);
+          setPhase("failed");
+          appendTimeline({ id: nextId(), kind: "error", message, at: Date.now() });
+        } catch {
+          // Non-JSON native EventSource error event; handled by es.onerror.
+        }
       };
 
       es.addEventListener("status", onStatus);
@@ -173,7 +183,7 @@ export function useAgentRun() {
 
       es.onerror = () => {
         if (es.readyState === EventSource.CLOSED) {
-          return;
+          closeStream();
         }
       };
     },
