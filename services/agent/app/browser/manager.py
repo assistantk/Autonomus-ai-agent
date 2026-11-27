@@ -30,9 +30,22 @@ class BrowserManager:
     async def start(self) -> None:
         if self._browser is not None:
             return
+        import os
+
+        ws_endpoint = (
+            os.environ.get("BROWSER_WS_ENDPOINT")
+            or os.environ.get("BROWSERLESS_URL")
+            or ""
+        ).strip()
         try:
             self._playwright = await async_playwright().start()
-            self._browser = await self._playwright.chromium.launch(headless=runtime_settings.headless)
+            if ws_endpoint:
+                if ws_endpoint.startswith("http"):
+                    self._browser = await self._playwright.chromium.connect_over_cdp(ws_endpoint)
+                else:
+                    self._browser = await self._playwright.chromium.connect(ws_endpoint)
+            else:
+                self._browser = await self._playwright.chromium.launch(headless=runtime_settings.headless)
         except Exception:  # noqa: BLE001
             self._browser = None
 
@@ -55,7 +68,11 @@ class BrowserManager:
         if self._browser is None:
             await self.start()
         if self._browser is None:
-            msg = "Browser is not started (ensure Playwright Chromium is installed or run in container mode)"
+            msg = (
+                "Browser is not started. Vercel serverless functions cannot launch desktop Chromium locally. "
+                "To run browser automation: deploy the agent on Render/Railway using the included Dockerfile, "
+                "or provide BROWSER_WS_ENDPOINT (e.g. wss://chrome.browserless.io) in Vercel settings."
+            )
             raise RuntimeError(msg)
 
         context = await self._browser.new_context(
