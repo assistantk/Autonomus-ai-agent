@@ -1,0 +1,11 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.10.0
+pydantic-settings>=2.6.0
+playwright>=1.49.0
+pyyaml>=6.0.2
+langchain>=0.3.14
+langchain-core>=0.3.28
+langchain-groq>=0.2.4
+langgraph>=0.2.60
+sqlalchemy>=2.0.36

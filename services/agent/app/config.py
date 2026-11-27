@@ -31,8 +31,8 @@ class Settings(BaseSettings):
     allowlist_path: str = str(DEFAULT_ALLOWLIST_PATH)
     max_snapshot_refs: int = 45
     llm_max_snapshot_chars: int = 6_000
-    snapshot_output_dir: str = "data/snapshots"
-    database_path: str = "data/agent_tasks.db"
+    snapshot_output_dir: str = "/tmp/snapshots" if os.environ.get("VERCEL") else "data/snapshots"
+    database_path: str = "/tmp/agent_tasks.db" if os.environ.get("VERCEL") else "data/agent_tasks.db"
 
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-20b"

@@ -30,8 +30,11 @@ class BrowserManager:
     async def start(self) -> None:
         if self._browser is not None:
             return
-        self._playwright = await async_playwright().start()
-        self._browser = await self._playwright.chromium.launch(headless=runtime_settings.headless)
+        try:
+            self._playwright = await async_playwright().start()
+            self._browser = await self._playwright.chromium.launch(headless=runtime_settings.headless)
+        except Exception:  # noqa: BLE001
+            self._browser = None
 
     async def restart(self) -> None:
         """Relaunch Chromium when headless mode changes at runtime."""
@@ -50,7 +53,9 @@ class BrowserManager:
     async def open_page(self, url: str) -> AsyncIterator[Page]:
         """Navigate to allowlisted URL in a disposable tab."""
         if self._browser is None:
-            msg = "Browser is not started"
+            await self.start()
+        if self._browser is None:
+            msg = "Browser is not started (ensure Playwright Chromium is installed or run in container mode)"
             raise RuntimeError(msg)
 
         context = await self._browser.new_context(

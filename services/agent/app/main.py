@@ -1,7 +1,7 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import debug, tasks, workflows
@@ -43,8 +43,16 @@ app.include_router(workflows.router)
 app.include_router(tasks.router)
 app.include_router(settings_routes.router)
 
+# Also mount under /api prefix for Vercel multi-service routing compatibility
+api_router = APIRouter(prefix="/api")
+api_router.include_router(debug.router)
+api_router.include_router(workflows.router)
+api_router.include_router(tasks.router)
+api_router.include_router(settings_routes.router)
+
 
 @app.get("/health")
+@api_router.get("/health")
 async def health() -> dict[str, str | bool | dict[str, str | bool]]:
     """Liveness check for the agent API."""
     from app.config import get_groq_api_key
@@ -59,6 +67,10 @@ async def health() -> dict[str, str | bool | dict[str, str | bool]]:
 
 
 @app.get("/")
+@api_router.get("/")
 async def root() -> dict[str, str]:
     """Service identification."""
     return {"service": settings.app_name, "docs": "/docs"}
+
+
+app.include_router(api_router)
