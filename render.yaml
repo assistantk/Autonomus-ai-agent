@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: autonomous-agent-api
+    runtime: docker
+    dockerfilePath: Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: HEADLESS
+        value: "true"
+      - key: AGENT_MAX_STEPS
+        value: "10"
