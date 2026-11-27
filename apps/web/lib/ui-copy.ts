@@ -148,8 +148,19 @@ export function humanizeRunMessage(raw: string | null | undefined, fallback: str
   if (lower.includes("timeout") || lower.includes("timed out")) {
     return "The page took too long to load. Try again in a moment.";
   }
+  if (
+    lower.includes("browser is not started") ||
+    lower.includes("playwright chromium") ||
+    lower.includes("cannot launch desktop chromium") ||
+    lower.includes("browser automation")
+  ) {
+    return "Browser is not available in Vercel serverless mode. Host the agent in container mode on Render/Railway, or set BROWSER_WS_ENDPOINT in Vercel settings.";
+  }
   if (lower.includes("execution context was destroyed") || lower.includes("context was destroyed")) {
     return "The page changed while we were working. Please run your search again.";
   }
-  return raw.length > 120 ? alerts.unknownError : raw;
+  if (raw.length > 200) {
+    return raw.slice(0, 200) + "…";
+  }
+  return raw;
 }
